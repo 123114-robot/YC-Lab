@@ -1,0 +1,15 @@
+# Local-only inputs, generated exports and environment files
+.env
+.env.*
+*.pem
+*.key
+*.har
+*.log
+*.zip
+*.jsonl
+*.local.*
+local-data/
+exports/
+node_modules/
+__pycache__/
+.venv/
