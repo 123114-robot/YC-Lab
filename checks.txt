@@ -1,0 +1,128 @@
+node build.cjs
+
+python.exe example.py
+
+node qa.cjs
+Reorder, Metric, Kit: fixed examples, malformed inputs, and 250 deterministic scenarios per tool passed.
+
+node 01-Reorder\test.cjs
+Reorder: rolling mean, rounding, leap day, missing dates, duplicate dates, invalid quantities, manual fallback and residual risk passed.
+Supplier comparison: delivery risk, MOQ, currency, invalid and late bids passed.
+Reorder v0.5: exact budget boundaries, per-order fees, missing and late bids, 250 exhaustive purchase comparisons passed.
+Reorder v0.6: gap-remedy costs, unfunded quotes and 200 daily post-budget shortage oracles passed.
+Reorder v0.7: shared budget, fallback vendor and 150 balance ledgers passed.
+
+node 02-Metric\test.cjs
+Metric two-period compatibility and historical baseline checks passed.
+Metric segment checks and 100 deterministic decomposition scenarios passed.
+Metric v0.5: sparse historical data, true zero vs absent, group evidence, segments, sorted trends and printable report data passed.
+Metric v0.6: historical review evidence, separate triggers, sparse/zero handling and print coverage passed.
+Metric v0.7: same-month comparisons, sparse and zero baselines, rollover, segment driver attribution, invalid inputs and print coverage passed.
+All seven target month headers matched explicit July over inferred February
+
+node 03-Scrub\test.cjs
+Scrub: 25 masking fixtures, line ranges, overlap, safe text, sample and input limits passed.
+Draft recheck and illustrative benchmark passed, including the known unlabelled name miss.
+JSON value masking, nested objects, audit, escaped input, duplicate keys and number preservation passed.
+JSONL line numbers, precision, placeholder collisions, invalid records and re-scan passed
+Selection replaces literal occurrences, preserves previous masks and caps expansion
+
+node 04-Trace\test.cjs
+Trace: CSV, HAR minimization, malformed data, status, retry, ID matching, 1200-step bound and 200 seeded insertions passed.
+Trace: elapsed thresholds, optional durations, HAR redaction and retry reference passed.
+Trace v0.4: nearest-rank endpoint quantiles, sparse HAR timings, normalization, exact gates, changes and ticket privacy passed.
+Trace v0.5: HTTP OTLP aliases, kinds, precision, ordering, missing statuses, CI privacy and exit codes passed.
+Trace v0.6: symmetric pairing, divergent status classes, zero status, minimized round-trip and optional pairing CI gate passed.
+
+node 05-Kit\test.cjs
+Kit: nested sample, multipath aggregation, shared reservation, cycle, identity, overflow and depth boundaries, 300 randomized DAG checks passed.
+Kit: 1:1 substitute approval, alternate inventory conservation, no circular or ambiguous mapping and 300 shared allocation cases passed.
+Kit v0.5: breakage, warehouses, unpriced shortages, validation and 250 stock and cost scenarios passed.
+Kit v0.6: tied bottlenecks, recovery priority, loss and 200 minimal-restock checks passed.
+Kit v0.7: 150 aggregate plans, shared bottlenecks, no duplicated recoveries and missing price checks passed.
+
+node review-business.cjs
+Independent review passed: 600 daily forecast simulations, 600 nested BOM/shared allocation simulations, plus boundary cases.
+
+node review-inputs.cjs --browser
+Independent checks passed: 300 metric history scenarios, aliases, malformed rows, changes and scrub draft rechecks.
+Offline Edge: draft invalidation, audit, re-mask, confirmation, actual download bytes, and raw-input reset passed.
+
+node review-audit6.cjs
+Pairing: 81 status combinations and 5 ambiguous/unlinked conditions passed. JSONL: privacy, duplicate keys, malformed records, re-scan, blanks and exact integer preservation passed.
+
+node review-endpoint.cjs
+Trace endpoint independent review: 120 seeded CSV/HAR case pairs, missing durations, status 0/1xx–5xx, quantiles, thresholds and path-free summaries passed.
+
+node review-history7.cjs
+Trace history review: 150 seeded recoveries and independent percentile, missing timing, exact gate, first tie and privacy checks passed.
+
+node review-metric5.cjs --browser
+Metric review: 200 sparse trend oracles, 3500 independent groups, missing vs zero, chart windows and report limits passed.
+Offline Edge: multi-sheet XLSX alias mapping, date periods, distinct sheet checks, formula/hidden sheet rejection, report HTML and retained results passed.
+
+node review-metric6.cjs
+Metric v0.6 independent review passed: 400 even-history integer oracles, zero-MAD endpoints, exact ±cutoffs, ±1e12 and missing history.
+
+node review-otlp.cjs
+Independent OTLP review: 120 precision cases, uint64 edges, filtering, status fallback, path-free reports and 12 CLI exits passed.
+OTLP pairing and mixed spans passed
+OTLP 1200 reverse-order spans -> 600 clients, 1201 rejected
+
+node review-planning5.cjs
+Independent planning checks: fee fallbacks, budget cents, reserved stock, 99.99% loss, unpriced inventory, 300 randomized warehouse and loss ledgers passed.
+
+node review-privacy-kit.cjs
+Scrub review: nested redaction, explicit keys, custom rules, precision, duplicate rejection and validation passed.
+Kit review: 500 seeded multi-level, shared-inventory and alternate ledgers, invalid mappings and overflow rejection passed.
+
+node review-purchase7.cjs
+Independent v0.7: 5 shared-budget boundaries, 200 independent combined offer ledgers and 200 co-bottleneck merged request checks passed.
+
+node review-season7.cjs
+Metric v0.7 review: 300 independent same-month median/threshold checks, repeated periods, segment drivers, missing groups, zero, invalid periods passed.
+
+node review-trace-quotes.cjs
+Independent tests passed: 300 endpoint aggregates, 300 quote scenarios, thresholds, timing gaps, six segment aliases, missing/new groups and reconciliation.
+
+python.exe -X utf8 smoke.py
+reorder ['5', '2', '1', '2']
+metric ['41100', '41100', '0', '14600', '3']
+scrub ['5', '5', '5']
+trace ['6', '3', '1', '1']
+kit ['19 / 40', '2 / 3', '3', '21']
+v0.4: all extra views, scoped exports, summary downloads, 100-call P95 and error gates, substitute picks, quotes and JSON recheck passed
+v0.3 controls, drop optional inputs, mixed sample confirmation, historical flags, BOM cycles, HAR latency, re-scan and re-mask passed
+All 5 offline pages: sample file imports, invalid inputs, sorting, filtering or review, downloads, restore and responsive widths passed
+
+node 04-Trace/test-history.cjs
+Trace history v0.7: intermediate regression with recovery, inclusive gates, missing baseline and timings, first ties, separate worst deltas, and report privacy passed.
+
+python.exe -X utf8 smoke5.py
+已載入 前期 / 本期。 ['20000', '40000', '20000', '20000']
+Invalid workbook preserved previous result
+Excel 2 x 20000, report and four OTLP batches OK
+
+python.exe -X utf8 smoke6.py
+Offline browser msedge
+到貨缺口處置 OK
+瓶頸補料順序 OK
+歷史異常覆核 OK
+歷史異常覆核 OK
+雙端核對 OK
+JSONL download and invalidation OK
+Blocked download, clear and reload checks OK
+
+python.exe -X utf8 smoke7.py
+msedge 共用餘額改單 1,A12,4,2,改用改善報價,南廠,東廠,3,30,18.8,0,不限
+msedge 瓶頸合併請購 LED-G,1,2,28,0.06,1.68,32,4,0,WO-601 × 17、WO-602 × 11
+msedge 回歸定位 GET /catalog,末批未達門檻,02-regression.csv,P95、錯誤率,1,02-regression.csv,250,02-regression.csv,8,完整
+msedge 同月比較 網購,同月偏高,2026-07,145,3,100,45,45%,「平台」 +80（94.12%）,核對細分明細及歷年同月口徑,2023、2024、2025,是
+
+Two synthetic management reports: all 4 repeated labels removed, unique mask IDs
+chrome 共用餘額改單 1,A12,4,2,改用改善報價,南廠,東廠,3,30,18.8,0,不限
+chrome 瓶頸合併請購 LED-G,1,2,28,0.06,1.68,32,4,0,WO-601 × 17、WO-602 × 11
+chrome 回歸定位 GET /catalog,末批未達門檻,02-regression.csv,P95、錯誤率,1,02-regression.csv,250,02-regression.csv,8,完整
+chrome 同月比較 網購,同月偏高,2026-07,145,3,100,45,45%,「平台」 +80（94.12%）,核對細分明細及歷年同月口徑,2023、2024、2025,是
+75 loopback HTTP calls with injected delay and 503 responses: GET /probe,末批未達門檻,slow.csv,P95、錯誤率,1,slow.csv,239.583,slow.csv,8,完整
+Trace history v0.7: intermediate regression with recovery, inclusive gates, missing baseline and timings, first ties, separate worst deltas, and report privacy passed.

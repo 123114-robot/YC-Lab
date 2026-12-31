@@ -1,0 +1,25 @@
+name: Trace comparison example
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+        working-directory: 04-Trace
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify offline comparison on local fixtures
+        run: |
+          set -eu
+          node cli.cjs otlp-before.json otlp-before.json --kind client --fail-on all
+          status=0
+          node cli.cjs otlp-before.json otlp-after.json --kind client --fail-on gates || status=$?
+          test "$status" -eq 1

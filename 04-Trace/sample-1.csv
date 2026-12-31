@@ -1,0 +1,6 @@
+﻿方法,路徑,狀態碼,耗時毫秒
+GET,/cart,200,65
+POST,/orders,201,102
+GET,/orders/82,200,48
+POST,/notify,202,75
+GET,/cart,200,74

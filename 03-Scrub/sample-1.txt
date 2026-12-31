@@ -1,0 +1,5 @@
+﻿[10:42] owner=demo@example.org
+Authorization: Bearer demo-only-123
+{"password":"sample value","team":"柏木組"}
+電話 +886 912-345-678
+✅ batch 128 finished

@@ -1,0 +1,9 @@
+{
+ "name":"yc-lab-privacy-guard","displayName":"YC Lab Privacy Guard","publisher":"local-yc-lab","version":"0.5.0",
+ "description":"Local, read-only masking preview for logs and JSON. Review manually before sharing.",
+ "engines":{"vscode":"^1.85.0"},"categories":["Other"],"main":"./extension.cjs",
+ "capabilities":{"untrustedWorkspaces":{"supported":false}},
+ "contributes":{"commands":[
+ {"command":"ycGuard.preview","title":"Privacy Guard: Open Live Masked Preview"},
+ {"command":"ycGuard.stop","title":"Privacy Guard: Clear Preview"}]}
+}

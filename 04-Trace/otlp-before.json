@@ -1,0 +1,34 @@
+{
+  "resourceSpans": [{
+    "scopeSpans": [{
+      "spans": [{
+        "kind": 3,
+        "startTimeUnixNano": "1735689601000000001",
+        "endTimeUnixNano": "1735689601020000002",
+        "attributes": [
+          {"key":"http.request.method","value":{"stringValue":"POST"}},
+          {"key":"url.full","value":{"stringValue":"https://example.test/orders?test=fixture"}},
+          {"key":"http.response.status_code","value":{"intValue":"201"}}
+        ]
+      },{
+        "kind": 3,
+        "startTimeUnixNano": "1735689600000000001",
+        "endTimeUnixNano": "1735689600020000001",
+        "attributes": [
+          {"key":"http.method","value":{"stringValue":"GET"}},
+          {"key":"http.target","value":{"stringValue":"/cart"}},
+          {"key":"http.status_code","value":{"intValue":200}}
+        ]
+      },{
+        "kind": 2,
+        "startTimeUnixNano": "1735689601000000255",
+        "endTimeUnixNano": "1735689601019000255",
+        "attributes": [
+          {"key":"http.request.method","value":{"stringValue":"POST"}},
+          {"key":"http.route","value":{"stringValue":"/orders"}},
+          {"key":"http.response.status_code","value":{"intValue":"201"}}
+        ]
+      }]
+    }]
+  }]
+}

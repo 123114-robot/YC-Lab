@@ -1,0 +1,1116 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><title>Trace Inspector</title><style>:root {
+  color-scheme: light;
+  --accent:#08776c;
+  --ink:#16283d;
+  --muted:#4d6076;
+  --line:#d4dfe7;
+  --paper:#f3f6f9;
+  --nav:#112438;
+  font: 16px/1.55 "Segoe UI", "Microsoft JhengHei UI", "PingFang TC", system-ui, sans-serif;
+  color:var(--ink);
+  background:var(--paper);
+  font-variant-numeric:tabular-nums;
+  accent-color:var(--accent);
+}
+*, *::before, *::after {box-sizing:border-box}
+body,h1,h2,p,pre {margin:0}
+[hidden] {display:none!important}
+body {min-height:100vh;overflow-wrap:anywhere}
+main,nav,body>footer {width:min(1220px,94%);margin-inline:auto}
+header {background:var(--nav);color:white;border-bottom:3px solid var(--accent)}
+nav {min-height:60px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding-block:10px}
+nav a {font-weight:700;letter-spacing:.02em;color:white;text-decoration:none}
+nav a:hover {color:#bcf5ec;text-decoration:underline}
+nav span {color:#cfdfed;font-size:.85rem}
+nav span::before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#62d9be;margin-right:8px;vertical-align:middle}
+.hero {padding:26px 0 14px}
+.hero small {font-size:.8rem;letter-spacing:.08em;font-weight:700;text-transform:uppercase;color:var(--accent)}
+h1 {font-size:clamp(1.8rem,2.6vw,2.4rem);letter-spacing:-.025em;line-height:1.2;margin:6px 0 9px}
+h2 {font-size:1.08rem;line-height:1.35}
+p {color:var(--muted);font-size:.92rem}
+.hero p {font-size:1rem;max-width:82ch}
+a {color:#175f7e;text-underline-offset:3px}
+.actions {display:flex;flex-wrap:wrap;gap:9px 12px;align-items:center;margin:10px 0 15px}
+label {display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.92rem;font-weight:600;max-width:100%}
+label:has(input[type=checkbox]) {cursor:pointer}
+input,button,select,textarea {font:inherit;color:inherit;background:white;border:1px solid #7d90a4;border-radius:7px;min-width:0;max-width:100%}
+input::placeholder {color:#53677d;opacity:1}
+button,input:not([type=checkbox]),select {padding:8px 13px;min-height:40px;font-size:.92rem}
+input[type=number] {width:110px}
+input[type=search] {width:min(340px,100%)}
+input[type=checkbox] {margin:0;width:18px;height:18px;cursor:pointer}
+button {cursor:pointer;font-weight:600;box-shadow:0 1px 1px #0f233708}
+button.primary {background:var(--accent);border-color:var(--accent);color:white;padding-inline:24px}
+button:not(.primary):enabled:hover {border-color:var(--accent);background:#edf5fa}
+button.primary:enabled:hover {filter:brightness(.88)}
+button:disabled {opacity:.55;cursor:not-allowed;box-shadow:none}
+:focus-visible {outline:3px solid #2571be;outline-offset:3px}
+header :focus-visible {outline-color:#85cfef}
+.inputs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr));gap:14px;margin:12px 0 18px}
+.panel,.stats article,.scroll,.masked,footer details {background:white;border:1px solid var(--line);border-radius:12px;min-width:0}
+.panel {padding:17px;display:flex;flex-direction:column;gap:9px;box-shadow:0 2px 5px #11243804}
+.panel p {font-size:.86rem;margin-bottom:auto}
+.panel .actions {margin:0;gap:8px}
+.actions small {color:var(--muted);max-width:100%;min-width:0}
+.panel .actions small {display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 54px}
+#controls {padding-block:2px}
+#controls button.primary {margin-left:auto}
+#result {scroll-margin-top:12px}
+#result button.primary {margin-left:auto}
+.panel button {padding:6px 11px;min-height:36px;font-size:.86rem}
+textarea,.masked {font: .91rem/1.6 Consolas, "Cascadia Mono", "Microsoft JhengHei", monospace;tab-size:4}
+textarea {display:block;width:100%;min-height:138px;height:clamp(145px,21vh,230px);resize:vertical;white-space:pre;overflow:auto;padding:10px 12px;background:#f7f9fb}
+.inputs>.panel:only-child textarea {min-height:165px}
+#error:not(:empty) {margin-block:12px;padding:12px 14px;color:#902826;background:#fff0ed;border:1px solid #efb6a8;border-left:4px solid #bd4231;border-radius:7px}
+#result:not(:empty) {margin-top:22px;min-width:0}
+#result>p {margin-block:12px}
+.stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:12px 0}
+.stats article {padding:13px 17px;border-top:3px solid var(--accent)}
+.stats small {display:block;color:var(--muted);font-size:.86rem;font-weight:600}
+.stats strong {display:block;letter-spacing:-.02em;line-height:1.25;font-size:clamp(1.35rem,2.4vw,1.9rem);margin-top:7px}
+.stats article:first-child {background:var(--nav);color:white;border-color:var(--nav)}
+.stats article:first-child small {color:#dae6f2}
+.scroll {max-height:65vh;overflow:auto;margin:12px 0}
+table {border-spacing:0;width:100%;white-space:nowrap;font-size:.9rem;text-align:left}
+td,th {padding:11px 15px;text-align:right;min-width:5ch}
+td:first-child, th:first-child {text-align:left;font-weight:600}
+th {position:sticky;top:0;background:#e5edf4;color:#334c62;font-size:.84rem;box-shadow:0 1px 0 #cddae4;z-index:1;padding:3px 6px}
+th button {border:0;border-radius:5px;background:transparent;box-shadow:none;min-height:38px;width:100%;padding:6px 9px;font:inherit;font-weight:700;text-align:inherit}
+th button:focus-visible {outline-offset:-3px}
+th button:not(.primary):enabled:hover {background:#d3e1ed;text-decoration:underline}
+th[aria-sort=ascending],th[aria-sort=descending] {color:#132f49;background:#c9ddeb}
+td {white-space:normal;max-width:32ch;min-width:9ch;overflow-wrap:break-word;word-break:keep-all}
+td:first-child,body[data-mode=trace] td:nth-child(5) {min-width:12ch;overflow-wrap:anywhere}
+body[data-mode=trace] td:nth-child(5) {min-width:22ch;text-align:left}
+body[data-mode=kit] :is(td,th) {padding-inline:5px}
+body[data-mode=kit] th button {padding-inline:4px}
+tbody tr+tr td {border-top:1px solid #e7ebef}
+tbody tr:nth-child(even) {background:#f9fbfd}
+tbody tr.flag {background:#fff6e3;color:#71420e}
+tbody tr.flag td:first-child {box-shadow:inset 4px 0 #d38b26}
+tbody tr:hover {background:#e9f2fc;color:var(--ink)}
+.masked {display:block;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;height:clamp(190px,32vh,380px);margin:12px 0;border-color:#7d90a4}
+body[data-mode=scrub] .panel textarea {white-space:pre-wrap;overflow-wrap:anywhere}
+footer {margin-block:24px 40px;font-size:.89rem;color:var(--muted)}
+details {padding:13px 16px;margin-block:12px}
+summary {cursor:pointer;color:var(--ink);font-weight:600}
+details[open] summary {margin-bottom:10px}
+@media(min-width:681px) and (max-height:850px) {
+  nav {min-height:50px}
+  .hero {padding:16px 0 4px}
+  h1 {font-size:1.9rem;margin-block:3px 5px}
+  .actions {margin-block:9px}
+  .panel {padding:12px 14px;gap:7px}
+  .inputs {margin-block:10px 12px}
+  textarea {height:145px}
+  .inputs>.panel:only-child textarea {min-height:145px}
+  .stats article {padding:9px 14px}
+  .stats strong {margin-top:3px}
+}
+@media(forced-colors:active) {
+  tbody tr.flag td:first-child {border-left:4px double CanvasText}
+  th button {border:1px solid ButtonText}
+  button:disabled {opacity:1;color:GrayText}
+}
+@media(max-width:680px){
+  nav {min-height:52px}
+  .hero {padding:19px 0 8px}
+  .inputs {grid-template-columns:1fr}
+  .panel,.stats article {padding:13px}
+  .stats {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .actions {gap:8px}
+  button.primary {flex:1 1 100%}
+  td {padding:10px}
+  th {padding:2px}
+  th button {min-height:42px}
+  .panel button {min-height:40px}
+  input:not([type=checkbox]),textarea {font-size:1rem}
+}
+@media print {
+  body, :root {background:white}
+  header, .actions, .inputs, footer, #error {display:none}
+  .scroll,.masked {max-height:none;overflow:visible}
+  table {white-space:normal;table-layout:fixed;font-size:8pt}
+  td,th {padding:3px}
+  th {position:static}
+  th button {padding:0;min-height:0;white-space:normal;overflow-wrap:anywhere}
+  tr {break-inside:avoid}
+}
+.audit{background:#e5f6ee;padding:12px;border-radius:7px;color:#12563a}.audit.warn{background:#fff1db;color:#7d3812}#result details{margin:12px 0 18px}#result details summary{cursor:pointer;font-weight:600}#result h2{margin-top:14px}
+.overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin:14px 0}
+.insight{padding:16px 20px;border:1px solid #cedce6;border-radius:12px;background:white;min-width:0}
+.insight .actions{justify-content:space-between;margin-top:0}
+.insight small{display:block;color:#506279;margin:7px 0}
+.brief{white-space:pre-line;line-height:1.75;max-height:295px;overflow:auto;font-size:.93rem;padding-right:6px}
+.bars{width:100%;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2px 10px;border:none;border-bottom:1px solid #e4eaf1;border-radius:0;box-shadow:none;align-items:center;text-align:left;padding:7px 3px}
+.barTitle{grid-row:span 2;overflow-wrap:anywhere;font-size:.85rem}
+.barLine{font-size:.8rem;display:flex;align-items:center;gap:7px;justify-content:space-between}
+.barTrack{display:block;flex:1;background:#eef3f5;border-radius:4px;overflow:hidden}
+.fill{height:7px;display:block;background:#087768}
+body[data-mode=trace] .fill{background:#355ea5}
+.barLine:last-child .fill{background:#b95019}
+.viewTabs{border-bottom:1px solid var(--line);padding-bottom:10px;scroll-margin-top:12px}
+.viewTabs:empty,.overview:empty{display:none}
+.viewTabs button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+#fields{min-width:min(100%,250px)}
+@media print{.brief{max-height:none;overflow:visible}}
+
+button.drill{border:0;padding:0 4px;box-shadow:none;background:transparent;color:var(--accent);text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere;text-align:left}
+.barTitle{max-height:4.5em;overflow:auto}
+.dataPane td{overflow-wrap:anywhere}
+.brief{scrollbar-gutter:stable}
+.importer{margin:12px 0;padding:15px 18px;border-radius:12px;background:white;border:1px solid var(--line);min-width:0}
+.importer summary{color:var(--accent);cursor:pointer;font-weight:700}
+.importer p{margin:7px 0}
+.importer label,.importer select{max-width:100%;min-width:0}
+.trendRow{display:grid;grid-template-columns:minmax(85px,1fr) 2fr 1fr;gap:12px;align-items:center;font-size:.9rem;padding:6px 0}
+.trendRow progress{width:100%;accent-color:var(--accent)}
+@media(max-width:650px){.trendRow{grid-template-columns:1fr 1fr}.trendRow span:last-child{grid-column:span 2}.importer{padding:10px}}
+
+.hero small{color:var(--accent);font-weight:700;letter-spacing:.06em}#result{scroll-margin:18px}footer a{color:var(--accent)}footer{padding-bottom:30px}.actions small{overflow-wrap:anywhere;min-width:0}.home{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px}.home .panel{border-top:4px solid var(--accent);padding:22px}.home a{color:var(--accent);font-weight:bold}.home p{font-size:1rem}.home small{color:var(--accent);font-weight:600}.home h2{font-size:1.35rem}.home a.go{display:block;background:var(--accent);color:white;padding:10px 16px;border-radius:7px;text-decoration:none;width:fit-content}.home .panel:last-child{background:#e3ebf0;border-color:#95aabb}textarea{resize:vertical}#result .scroll th button{white-space:nowrap}
+</style><body data-mode="trace" style="--accent:#4758a9"><header><nav><b>Trace Inspector</b><span>YC LAB　/　04　 ·　本機處理</span></nav></header><main id="main"><div class="hero"><small>API 流程比對　 /　v0.7</small><h1 id="title"></h1><p id="desc"></p></div><div class="actions"><button id="example">還原範例</button><button id="empty">清空輸入</button><small>匯入 UTF-8 CSV 或貼上試算表內容，需包含表頭。建議以檔案匯入 HAR 或 OTLP JSON，貼上原文時執行前仍會顯示敏感資訊。選填表可留空。置換主表時會清空選填範例。　不自動儲存。</small></div><div class="inputs" id="inputs"></div><div class="actions" id="controls"></div><div id="error" role="alert"></div><div id="result" aria-live="polite"></div></main><footer><details><summary>試用方法與適用範圍</summary><p>點圖表查看端點的逐步記錄，切換端點彙總可看 P95、錯誤率及有效筆數。可按檔名排序插入中間批次。下載文字摘要不含路徑，CSV 仍含路徑。</p><p>Keploy 提供隔離測試環境。這裡只對齊兩份已匯出流程，不重送請求。匯入 HAR 前請先去除私密路徑。</p><p>點表頭排序。搜尋與勾選影響表格匯出範圍，摘要仍顯示全表數據。</p><p><a href="https://github.com/keploy/keploy" target="_blank" rel="noreferrer">keploy/keploy</a>　·　<a href="https://www.ycombinator.com/companies/rystic" target="_blank" rel="noreferrer">YC / Rystic</a></p></details></footer><script>
+/* @license
+Papa Parse
+v5.5.3
+https://github.com/mholt/PapaParse
+License: MIT
+*/
+((e,t)=>{"function"==typeof define&&define.amd?define([],t):"object"==typeof module&&"undefined"!=typeof exports?module.exports=t():e.Papa=t()})(this,function r(){var n="undefined"!=typeof self?self:"undefined"!=typeof window?window:void 0!==n?n:{};var d,s=!n.document&&!!n.postMessage,a=n.IS_PAPA_WORKER||!1,o={},h=0,v={};function u(e){this._handle=null,this._finished=!1,this._completed=!1,this._halted=!1,this._input=null,this._baseIndex=0,this._partialLine="",this._rowCount=0,this._start=0,this._nextChunk=null,this.isFirstChunk=!0,this._completeResults={data:[],errors:[],meta:{}},function(e){var t=b(e);t.chunkSize=parseInt(t.chunkSize),e.step||e.chunk||(t.chunkSize=null);this._handle=new i(t),(this._handle.streamer=this)._config=t}.call(this,e),this.parseChunk=function(t,e){var i=parseInt(this._config.skipFirstNLines)||0;if(this.isFirstChunk&&0<i){let e=this._config.newline;e||(r=this._config.quoteChar||'"',e=this._handle.guessLineEndings(t,r)),t=[...t.split(e).slice(i)].join(e)}this.isFirstChunk&&U(this._config.beforeFirstChunk)&&void 0!==(r=this._config.beforeFirstChunk(t))&&(t=r),this.isFirstChunk=!1,this._halted=!1;var i=this._partialLine+t,r=(this._partialLine="",this._handle.parse(i,this._baseIndex,!this._finished));if(!this._handle.paused()&&!this._handle.aborted()){t=r.meta.cursor,i=(this._finished||(this._partialLine=i.substring(t-this._baseIndex),this._baseIndex=t),r&&r.data&&(this._rowCount+=r.data.length),this._finished||this._config.preview&&this._rowCount>=this._config.preview);if(a)n.postMessage({results:r,workerId:v.WORKER_ID,finished:i});else if(U(this._config.chunk)&&!e){if(this._config.chunk(r,this._handle),this._handle.paused()||this._handle.aborted())return void(this._halted=!0);this._completeResults=r=void 0}return this._config.step||this._config.chunk||(this._completeResults.data=this._completeResults.data.concat(r.data),this._completeResults.errors=this._completeResults.errors.concat(r.errors),this._completeResults.meta=r.meta),this._completed||!i||!U(this._config.complete)||r&&r.meta.aborted||(this._config.complete(this._completeResults,this._input),this._completed=!0),i||r&&r.meta.paused||this._nextChunk(),r}this._halted=!0},this._sendError=function(e){U(this._config.error)?this._config.error(e):a&&this._config.error&&n.postMessage({workerId:v.WORKER_ID,error:e,finished:!1})}}function f(e){var r;(e=e||{}).chunkSize||(e.chunkSize=v.RemoteChunkSize),u.call(this,e),this._nextChunk=s?function(){this._readChunk(),this._chunkLoaded()}:function(){this._readChunk()},this.stream=function(e){this._input=e,this._nextChunk()},this._readChunk=function(){if(this._finished)this._chunkLoaded();else{if(r=new XMLHttpRequest,this._config.withCredentials&&(r.withCredentials=this._config.withCredentials),s||(r.onload=y(this._chunkLoaded,this),r.onerror=y(this._chunkError,this)),r.open(this._config.downloadRequestBody?"POST":"GET",this._input,!s),this._config.downloadRequestHeaders){var e,t=this._config.downloadRequestHeaders;for(e in t)r.setRequestHeader(e,t[e])}var i;this._config.chunkSize&&(i=this._start+this._config.chunkSize-1,r.setRequestHeader("Range","bytes="+this._start+"-"+i));try{r.send(this._config.downloadRequestBody)}catch(e){this._chunkError(e.message)}s&&0===r.status&&this._chunkError()}},this._chunkLoaded=function(){4===r.readyState&&(r.status<200||400<=r.status?this._chunkError():(this._start+=this._config.chunkSize||r.responseText.length,this._finished=!this._config.chunkSize||this._start>=(e=>null!==(e=e.getResponseHeader("Content-Range"))?parseInt(e.substring(e.lastIndexOf("/")+1)):-1)(r),this.parseChunk(r.responseText)))},this._chunkError=function(e){e=r.statusText||e;this._sendError(new Error(e))}}function l(e){(e=e||{}).chunkSize||(e.chunkSize=v.LocalChunkSize),u.call(this,e);var i,r,n="undefined"!=typeof FileReader;this.stream=function(e){this._input=e,r=e.slice||e.webkitSlice||e.mozSlice,n?((i=new FileReader).onload=y(this._chunkLoaded,this),i.onerror=y(this._chunkError,this)):i=new FileReaderSync,this._nextChunk()},this._nextChunk=function(){this._finished||this._config.preview&&!(this._rowCount<this._config.preview)||this._readChunk()},this._readChunk=function(){var e=this._input,t=(this._config.chunkSize&&(t=Math.min(this._start+this._config.chunkSize,this._input.size),e=r.call(e,this._start,t)),i.readAsText(e,this._config.encoding));n||this._chunkLoaded({target:{result:t}})},this._chunkLoaded=function(e){this._start+=this._config.chunkSize,this._finished=!this._config.chunkSize||this._start>=this._input.size,this.parseChunk(e.target.result)},this._chunkError=function(){this._sendError(i.error)}}function c(e){var i;u.call(this,e=e||{}),this.stream=function(e){return i=e,this._nextChunk()},this._nextChunk=function(){var e,t;if(!this._finished)return e=this._config.chunkSize,i=e?(t=i.substring(0,e),i.substring(e)):(t=i,""),this._finished=!i,this.parseChunk(t)}}function p(e){u.call(this,e=e||{});var t=[],i=!0,r=!1;this.pause=function(){u.prototype.pause.apply(this,arguments),this._input.pause()},this.resume=function(){u.prototype.resume.apply(this,arguments),this._input.resume()},this.stream=function(e){this._input=e,this._input.on("data",this._streamData),this._input.on("end",this._streamEnd),this._input.on("error",this._streamError)},this._checkIsFinished=function(){r&&1===t.length&&(this._finished=!0)},this._nextChunk=function(){this._checkIsFinished(),t.length?this.parseChunk(t.shift()):i=!0},this._streamData=y(function(e){try{t.push("string"==typeof e?e:e.toString(this._config.encoding)),i&&(i=!1,this._checkIsFinished(),this.parseChunk(t.shift()))}catch(e){this._streamError(e)}},this),this._streamError=y(function(e){this._streamCleanUp(),this._sendError(e)},this),this._streamEnd=y(function(){this._streamCleanUp(),r=!0,this._streamData("")},this),this._streamCleanUp=y(function(){this._input.removeListener("data",this._streamData),this._input.removeListener("end",this._streamEnd),this._input.removeListener("error",this._streamError)},this)}function i(m){var n,s,a,t,o=Math.pow(2,53),h=-o,u=/^\s*-?(\d+\.?|\.\d+|\d+\.\d+)([eE][-+]?\d+)?\s*$/,d=/^((\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z)))$/,i=this,r=0,f=0,l=!1,e=!1,c=[],p={data:[],errors:[],meta:{}};function y(e){return"greedy"===m.skipEmptyLines?""===e.join("").trim():1===e.length&&0===e[0].length}function g(){if(p&&a&&(k("Delimiter","UndetectableDelimiter","Unable to auto-detect delimiting character; defaulted to '"+v.DefaultDelimiter+"'"),a=!1),m.skipEmptyLines&&(p.data=p.data.filter(function(e){return!y(e)})),_()){if(p)if(Array.isArray(p.data[0])){for(var e=0;_()&&e<p.data.length;e++)p.data[e].forEach(t);p.data.splice(0,1)}else p.data.forEach(t);function t(e,t){U(m.transformHeader)&&(e=m.transformHeader(e,t)),c.push(e)}}function i(e,t){for(var i=m.header?{}:[],r=0;r<e.length;r++){var n=r,s=e[r],s=((e,t)=>(e=>(m.dynamicTypingFunction&&void 0===m.dynamicTyping[e]&&(m.dynamicTyping[e]=m.dynamicTypingFunction(e)),!0===(m.dynamicTyping[e]||m.dynamicTyping)))(e)?"true"===t||"TRUE"===t||"false"!==t&&"FALSE"!==t&&((e=>{if(u.test(e)){e=parseFloat(e);if(h<e&&e<o)return 1}})(t)?parseFloat(t):d.test(t)?new Date(t):""===t?null:t):t)(n=m.header?r>=c.length?"__parsed_extra":c[r]:n,s=m.transform?m.transform(s,n):s);"__parsed_extra"===n?(i[n]=i[n]||[],i[n].push(s)):i[n]=s}return m.header&&(r>c.length?k("FieldMismatch","TooManyFields","Too many fields: expected "+c.length+" fields but parsed "+r,f+t):r<c.length&&k("FieldMismatch","TooFewFields","Too few fields: expected "+c.length+" fields but parsed "+r,f+t)),i}var r;p&&(m.header||m.dynamicTyping||m.transform)&&(r=1,!p.data.length||Array.isArray(p.data[0])?(p.data=p.data.map(i),r=p.data.length):p.data=i(p.data,0),m.header&&p.meta&&(p.meta.fields=c),f+=r)}function _(){return m.header&&0===c.length}function k(e,t,i,r){e={type:e,code:t,message:i};void 0!==r&&(e.row=r),p.errors.push(e)}U(m.step)&&(t=m.step,m.step=function(e){p=e,_()?g():(g(),0!==p.data.length&&(r+=e.data.length,m.preview&&r>m.preview?s.abort():(p.data=p.data[0],t(p,i))))}),this.parse=function(e,t,i){var r=m.quoteChar||'"',r=(m.newline||(m.newline=this.guessLineEndings(e,r)),a=!1,m.delimiter?U(m.delimiter)&&(m.delimiter=m.delimiter(e),p.meta.delimiter=m.delimiter):((r=((e,t,i,r,n)=>{var s,a,o,h;n=n||[",","\t","|",";",v.RECORD_SEP,v.UNIT_SEP];for(var u=0;u<n.length;u++){for(var d,f=n[u],l=0,c=0,p=0,g=(o=void 0,new E({comments:r,delimiter:f,newline:t,preview:10}).parse(e)),_=0;_<g.data.length;_++)i&&y(g.data[_])?p++:(d=g.data[_].length,c+=d,void 0===o?o=d:0<d&&(l+=Math.abs(d-o),o=d));0<g.data.length&&(c/=g.data.length-p),(void 0===a||l<=a)&&(void 0===h||h<c)&&1.99<c&&(a=l,s=f,h=c)}return{successful:!!(m.delimiter=s),bestDelimiter:s}})(e,m.newline,m.skipEmptyLines,m.comments,m.delimitersToGuess)).successful?m.delimiter=r.bestDelimiter:(a=!0,m.delimiter=v.DefaultDelimiter),p.meta.delimiter=m.delimiter),b(m));return m.preview&&m.header&&r.preview++,n=e,s=new E(r),p=s.parse(n,t,i),g(),l?{meta:{paused:!0}}:p||{meta:{paused:!1}}},this.paused=function(){return l},this.pause=function(){l=!0,s.abort(),n=U(m.chunk)?"":n.substring(s.getCharIndex())},this.resume=function(){i.streamer._halted?(l=!1,i.streamer.parseChunk(n,!0)):setTimeout(i.resume,3)},this.aborted=function(){return e},this.abort=function(){e=!0,s.abort(),p.meta.aborted=!0,U(m.complete)&&m.complete(p),n=""},this.guessLineEndings=function(e,t){e=e.substring(0,1048576);var t=new RegExp(P(t)+"([^]*?)"+P(t),"gm"),i=(e=e.replace(t,"")).split("\r"),t=e.split("\n"),e=1<t.length&&t[0].length<i[0].length;if(1===i.length||e)return"\n";for(var r=0,n=0;n<i.length;n++)"\n"===i[n][0]&&r++;return r>=i.length/2?"\r\n":"\r"}}function P(e){return e.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}function E(C){var S=(C=C||{}).delimiter,O=C.newline,x=C.comments,I=C.step,A=C.preview,T=C.fastMode,D=null,L=!1,F=null==C.quoteChar?'"':C.quoteChar,j=F;if(void 0!==C.escapeChar&&(j=C.escapeChar),("string"!=typeof S||-1<v.BAD_DELIMITERS.indexOf(S))&&(S=","),x===S)throw new Error("Comment character same as delimiter");!0===x?x="#":("string"!=typeof x||-1<v.BAD_DELIMITERS.indexOf(x))&&(x=!1),"\n"!==O&&"\r"!==O&&"\r\n"!==O&&(O="\n");var z=0,M=!1;this.parse=function(i,t,r){if("string"!=typeof i)throw new Error("Input must be a string");var n=i.length,e=S.length,s=O.length,a=x.length,o=U(I),h=[],u=[],d=[],f=z=0;if(!i)return w();if(T||!1!==T&&-1===i.indexOf(F)){for(var l=i.split(O),c=0;c<l.length;c++){if(d=l[c],z+=d.length,c!==l.length-1)z+=O.length;else if(r)return w();if(!x||d.substring(0,a)!==x){if(o){if(h=[],k(d.split(S)),R(),M)return w()}else k(d.split(S));if(A&&A<=c)return h=h.slice(0,A),w(!0)}}return w()}for(var p=i.indexOf(S,z),g=i.indexOf(O,z),_=new RegExp(P(j)+P(F),"g"),m=i.indexOf(F,z);;)if(i[z]===F)for(m=z,z++;;){if(-1===(m=i.indexOf(F,m+1)))return r||u.push({type:"Quotes",code:"MissingQuotes",message:"Quoted field unterminated",row:h.length,index:z}),E();if(m===n-1)return E(i.substring(z,m).replace(_,F));if(F===j&&i[m+1]===j)m++;else if(F===j||0===m||i[m-1]!==j){-1!==p&&p<m+1&&(p=i.indexOf(S,m+1));var y=v(-1===(g=-1!==g&&g<m+1?i.indexOf(O,m+1):g)?p:Math.min(p,g));if(i.substr(m+1+y,e)===S){d.push(i.substring(z,m).replace(_,F)),i[z=m+1+y+e]!==F&&(m=i.indexOf(F,z)),p=i.indexOf(S,z),g=i.indexOf(O,z);break}y=v(g);if(i.substring(m+1+y,m+1+y+s)===O){if(d.push(i.substring(z,m).replace(_,F)),b(m+1+y+s),p=i.indexOf(S,z),m=i.indexOf(F,z),o&&(R(),M))return w();if(A&&h.length>=A)return w(!0);break}u.push({type:"Quotes",code:"InvalidQuotes",message:"Trailing quote on quoted field is malformed",row:h.length,index:z}),m++}}else if(x&&0===d.length&&i.substring(z,z+a)===x){if(-1===g)return w();z=g+s,g=i.indexOf(O,z),p=i.indexOf(S,z)}else if(-1!==p&&(p<g||-1===g))d.push(i.substring(z,p)),z=p+e,p=i.indexOf(S,z);else{if(-1===g)break;if(d.push(i.substring(z,g)),b(g+s),o&&(R(),M))return w();if(A&&h.length>=A)return w(!0)}return E();function k(e){h.push(e),f=z}function v(e){var t=0;return t=-1!==e&&(e=i.substring(m+1,e))&&""===e.trim()?e.length:t}function E(e){return r||(void 0===e&&(e=i.substring(z)),d.push(e),z=n,k(d),o&&R()),w()}function b(e){z=e,k(d),d=[],g=i.indexOf(O,z)}function w(e){if(C.header&&!t&&h.length&&!L){var s=h[0],a=Object.create(null),o=new Set(s);let n=!1;for(let r=0;r<s.length;r++){let i=s[r];if(a[i=U(C.transformHeader)?C.transformHeader(i,r):i]){let e,t=a[i];for(;e=i+"_"+t,t++,o.has(e););o.add(e),s[r]=e,a[i]++,n=!0,(D=null===D?{}:D)[e]=i}else a[i]=1,s[r]=i;o.add(i)}n&&console.warn("Duplicate headers found and renamed."),L=!0}return{data:h,errors:u,meta:{delimiter:S,linebreak:O,aborted:M,truncated:!!e,cursor:f+(t||0),renamedHeaders:D}}}function R(){I(w()),h=[],u=[]}},this.abort=function(){M=!0},this.getCharIndex=function(){return z}}function g(e){var t=e.data,i=o[t.workerId],r=!1;if(t.error)i.userError(t.error,t.file);else if(t.results&&t.results.data){var n={abort:function(){r=!0,_(t.workerId,{data:[],errors:[],meta:{aborted:!0}})},pause:m,resume:m};if(U(i.userStep)){for(var s=0;s<t.results.data.length&&(i.userStep({data:t.results.data[s],errors:t.results.errors,meta:t.results.meta},n),!r);s++);delete t.results}else U(i.userChunk)&&(i.userChunk(t.results,n,t.file),delete t.results)}t.finished&&!r&&_(t.workerId,t.results)}function _(e,t){var i=o[e];U(i.userComplete)&&i.userComplete(t),i.terminate(),delete o[e]}function m(){throw new Error("Not implemented.")}function b(e){if("object"!=typeof e||null===e)return e;var t,i=Array.isArray(e)?[]:{};for(t in e)i[t]=b(e[t]);return i}function y(e,t){return function(){e.apply(t,arguments)}}function U(e){return"function"==typeof e}return v.parse=function(e,t){var i=(t=t||{}).dynamicTyping||!1;U(i)&&(t.dynamicTypingFunction=i,i={});if(t.dynamicTyping=i,t.transform=!!U(t.transform)&&t.transform,!t.worker||!v.WORKERS_SUPPORTED)return i=null,v.NODE_STREAM_INPUT,"string"==typeof e?(e=(e=>65279!==e.charCodeAt(0)?e:e.slice(1))(e),i=new(t.download?f:c)(t)):!0===e.readable&&U(e.read)&&U(e.on)?i=new p(t):(n.File&&e instanceof File||e instanceof Object)&&(i=new l(t)),i.stream(e);(i=(()=>{var e;return!!v.WORKERS_SUPPORTED&&(e=(()=>{var e=n.URL||n.webkitURL||null,t=r.toString();return v.BLOB_URL||(v.BLOB_URL=e.createObjectURL(new Blob(["var global = (function() { if (typeof self !== 'undefined') { return self; } if (typeof window !== 'undefined') { return window; } if (typeof global !== 'undefined') { return global; } return {}; })(); global.IS_PAPA_WORKER=true; ","(",t,")();"],{type:"text/javascript"})))})(),(e=new n.Worker(e)).onmessage=g,e.id=h++,o[e.id]=e)})()).userStep=t.step,i.userChunk=t.chunk,i.userComplete=t.complete,i.userError=t.error,t.step=U(t.step),t.chunk=U(t.chunk),t.complete=U(t.complete),t.error=U(t.error),delete t.worker,i.postMessage({input:e,config:t,workerId:i.id})},v.unparse=function(e,t){var n=!1,_=!0,m=",",y="\r\n",s='"',a=s+s,i=!1,r=null,o=!1,h=((()=>{if("object"==typeof t){if("string"!=typeof t.delimiter||v.BAD_DELIMITERS.filter(function(e){return-1!==t.delimiter.indexOf(e)}).length||(m=t.delimiter),"boolean"!=typeof t.quotes&&"function"!=typeof t.quotes&&!Array.isArray(t.quotes)||(n=t.quotes),"boolean"!=typeof t.skipEmptyLines&&"string"!=typeof t.skipEmptyLines||(i=t.skipEmptyLines),"string"==typeof t.newline&&(y=t.newline),"string"==typeof t.quoteChar&&(s=t.quoteChar),"boolean"==typeof t.header&&(_=t.header),Array.isArray(t.columns)){if(0===t.columns.length)throw new Error("Option columns is empty");r=t.columns}void 0!==t.escapeChar&&(a=t.escapeChar+s),t.escapeFormulae instanceof RegExp?o=t.escapeFormulae:"boolean"==typeof t.escapeFormulae&&t.escapeFormulae&&(o=/^[=+\-@\t\r].*$/)}})(),new RegExp(P(s),"g"));"string"==typeof e&&(e=JSON.parse(e));if(Array.isArray(e)){if(!e.length||Array.isArray(e[0]))return u(null,e,i);if("object"==typeof e[0])return u(r||Object.keys(e[0]),e,i)}else if("object"==typeof e)return"string"==typeof e.data&&(e.data=JSON.parse(e.data)),Array.isArray(e.data)&&(e.fields||(e.fields=e.meta&&e.meta.fields||r),e.fields||(e.fields=Array.isArray(e.data[0])?e.fields:"object"==typeof e.data[0]?Object.keys(e.data[0]):[]),Array.isArray(e.data[0])||"object"==typeof e.data[0]||(e.data=[e.data])),u(e.fields||[],e.data||[],i);throw new Error("Unable to serialize unrecognized input");function u(e,t,i){var r="",n=("string"==typeof e&&(e=JSON.parse(e)),"string"==typeof t&&(t=JSON.parse(t)),Array.isArray(e)&&0<e.length),s=!Array.isArray(t[0]);if(n&&_){for(var a=0;a<e.length;a++)0<a&&(r+=m),r+=k(e[a],a);0<t.length&&(r+=y)}for(var o=0;o<t.length;o++){var h=(n?e:t[o]).length,u=!1,d=n?0===Object.keys(t[o]).length:0===t[o].length;if(i&&!n&&(u="greedy"===i?""===t[o].join("").trim():1===t[o].length&&0===t[o][0].length),"greedy"===i&&n){for(var f=[],l=0;l<h;l++){var c=s?e[l]:l;f.push(t[o][c])}u=""===f.join("").trim()}if(!u){for(var p=0;p<h;p++){0<p&&!d&&(r+=m);var g=n&&s?e[p]:p;r+=k(t[o][g],p)}o<t.length-1&&(!i||0<h&&!d)&&(r+=y)}}return r}function k(e,t){var i,r;return null==e?"":e.constructor===Date?JSON.stringify(e).slice(1,25):(r=!1,o&&"string"==typeof e&&o.test(e)&&(e="'"+e,r=!0),i=e.toString().replace(h,a),(r=r||!0===n||"function"==typeof n&&n(e,t)||Array.isArray(n)&&n[t]||((e,t)=>{for(var i=0;i<t.length;i++)if(-1<e.indexOf(t[i]))return!0;return!1})(i,v.BAD_DELIMITERS)||-1<i.indexOf(m)||" "===i.charAt(0)||" "===i.charAt(i.length-1))?s+i+s:i)}},v.RECORD_SEP=String.fromCharCode(30),v.UNIT_SEP=String.fromCharCode(31),v.BYTE_ORDER_MARK="\ufeff",v.BAD_DELIMITERS=["\r","\n",'"',v.BYTE_ORDER_MARK],v.WORKERS_SUPPORTED=!s&&!!n.Worker,v.NODE_STREAM_INPUT=1,v.LocalChunkSize=10485760,v.RemoteChunkSize=5242880,v.DefaultDelimiter=",",v.Parser=E,v.ParserHandle=i,v.NetworkStreamer=f,v.FileStreamer=l,v.StringStreamer=c,v.ReadableStreamStreamer=p,n.jQuery&&((d=n.jQuery).fn.parse=function(o){var i=o.config||{},h=[];return this.each(function(e){if(!("INPUT"===d(this).prop("tagName").toUpperCase()&&"file"===d(this).attr("type").toLowerCase()&&n.FileReader)||!this.files||0===this.files.length)return!0;for(var t=0;t<this.files.length;t++)h.push({file:this.files[t],inputElem:this,instanceConfig:d.extend({},i)})}),e(),this;function e(){if(0===h.length)U(o.complete)&&o.complete();else{var e,t,i,r,n=h[0];if(U(o.before)){var s=o.before(n.file,n.inputElem);if("object"==typeof s){if("abort"===s.action)return e="AbortError",t=n.file,i=n.inputElem,r=s.reason,void(U(o.error)&&o.error({name:e},t,i,r));if("skip"===s.action)return void u();"object"==typeof s.config&&(n.instanceConfig=d.extend(n.instanceConfig,s.config))}else if("skip"===s)return void u()}var a=n.instanceConfig.complete;n.instanceConfig.complete=function(e){U(a)&&a(e,n.file,n.inputElem),u()},v.parse(n.file,n.instanceConfig)}}function u(){h.splice(0,1),e()}}),a&&(n.onmessage=function(e){e=e.data;void 0===v.WORKER_ID&&e&&(v.WORKER_ID=e.workerId);"string"==typeof e.input?n.postMessage({workerId:v.WORKER_ID,results:v.parse(e.input,e.config),finished:!0}):(n.File&&e.input instanceof File||e.input instanceof Object)&&(e=v.parse(e.input,e.config))&&n.postMessage({workerId:v.WORKER_ID,results:e,finished:!0})}),(f.prototype=Object.create(u.prototype)).constructor=f,(l.prototype=Object.create(u.prototype)).constructor=l,(c.prototype=Object.create(c.prototype)).constructor=c,(p.prototype=Object.create(u.prototype)).constructor=p,v});
+</script><script>
+'use strict'
+if(typeof module!=='undefined')globalThis.Papa=require('./papaparse.min.js')
+function num(value,label,min=0,max=1e9,integer=true){
+ const s=String(value??'').trim(),n=Number(s)
+ if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s)||!Number.isFinite(n)||n<min||n>max||(integer&&!Number.isSafeInteger(n)))throw Error(label+' 請填 '+min+' 至 '+max+' 的'+(integer?'整數':'數值'))
+ return n
+}
+function csv(text,fields){
+ if(!text.trim())throw Error('請提供 CSV 表頭及至少一列資料')
+ const {data,errors}=Papa.parse(text.replace(/^\uFEFF/,''),{skipEmptyLines:'greedy',delimitersToGuess:[',','\t',';']})
+ if(errors.length)throw Error('CSV 格式錯誤，請檢查引號和分隔符號')
+ if(data.length<2||data.length>20001)throw Error('每表限 1 至 20,000 筆')
+ const norm=x=>x.trim().toLowerCase().replace(/[ _-]/g,'')
+ const head=data.shift().map(norm)
+ if(head.includes('')||new Set(head).size!==head.length)throw Error('表頭空白或重複')
+ const cols=Object.entries(fields).map(([key,aliases])=>{
+ const match=[key,...aliases].map(norm)
+ const indices=head.flatMap((s,i)=>match.includes(s)?[i]:[])
+ if(indices.length!==1)throw Error((indices.length?'重複':'缺少')+'欄位 '+(aliases[0]||key)+' ('+key+')')
+ return [key,indices[0]]
+ })
+ return data.map((r,j)=>{
+ if(r.length!==head.length)throw Error('第 '+(j+2)+' 列欄數與表頭不同')
+ return Object.fromEntries(cols.map(([k,i])=>[k,r[i].trim()]))
+ })
+}
+if(typeof module!=='undefined')Object.assign(globalThis,{csv,num})
+if(typeof module!=='undefined')module.exports={csv,num}
+
+</script><script>
+const app = (() => {
+  const limit = 1200;
+  const hint = '可匯入 CSV、HAR 或 OTLP JSON。CSV 依序填方法、路徑、狀態碼、耗時毫秒（可空白）。OTLP 會合併客戶端與伺服器端的 HTTP 事件，建議先選單側資料。路徑仍可能含個資，請先去識別。';
+  const header = '方法,路徑,狀態碼';
+  const writes = new Set(['POST','PUT','PATCH','DELETE']);
+  // Retain 64-bit nanoseconds until after subtraction. Never infer elapsed time
+  // from an already-rounded epoch number on an older JSON parser.
+  function parseJSON(raw){
+    try{
+      return JSON.parse(raw,(key,value,context)=>{
+        if((key==='startTimeUnixNano'||key==='endTimeUnixNano') && typeof value==='number'){
+          return context?.source??(Number.isSafeInteger(value)?String(value):null);
+        }
+        return value;
+      });
+    }catch{throw Error('HAR 或 OTLP JSON 格式錯誤。');}
+  }
+  function httpSpans(resources,kind){
+    if(!Array.isArray(resources))throw Error('OTLP 缺少 resourceSpans 陣列。');
+    const result=[];
+    let position=0;
+    function nanos(value){
+      if(typeof value!=='string'||!/^\d{1,20}$/.test(value)||BigInt(value)>18446744073709551615n){
+        throw Error('OTLP 第 '+position+' 個 span 時間無效。請用十進位奈秒字串。');
+      }
+      return BigInt(value);
+    }
+    for(const resource of resources){
+      const scopes=resource?.scopeSpans??resource?.instrumentationLibrarySpans;
+      if(!Array.isArray(scopes))throw Error('OTLP 缺少 scopeSpans 陣列。');
+      for(const scope of scopes){
+        if(!Array.isArray(scope?.spans))throw Error('OTLP 缺少 spans 陣列。');
+        for(const span of scope.spans){
+          position++;
+          const k=String(span?.kind??'').toUpperCase().replace(/^SPAN_KIND_/,'');
+          const side=k==='3'||k==='CLIENT'?'client':k==='2'||k==='SERVER'?'server':null;
+          if(!side || kind!=='both'&&kind!=='paired'&&kind!==side)continue;
+          const attrs=span.attributes??[];
+          if(!Array.isArray(attrs))throw Error('OTLP attributes 應為陣列。');
+          const fields=new Map();
+          for(const attr of attrs){
+            if(!['http.request.method','http.method','http.route','url.path','http.target','url.full','http.url','http.response.status_code','http.status_code'].includes(attr?.key))continue;
+            if(fields.has(attr.key))throw Error('OTLP 第 '+position+' 個 span 的 HTTP 屬性重複。');
+            fields.set(attr.key,attr.value?.stringValue??attr.value?.intValue);
+          }
+          const method=fields.get('http.request.method')??fields.get('http.method');
+          if(![...fields.keys()].some(k=>k.startsWith('http.')))continue;
+          const path=fields.get('http.route')||fields.get('url.path')||fields.get('http.target')||fields.get('url.full')||fields.get('http.url');
+          if(!method||!path)throw Error('OTLP 第 '+position+' 個 HTTP span 缺少方法或路徑。');
+          let status=fields.get('http.response.status_code')??fields.get('http.status_code');
+          if(status==null){
+            if(!['2','STATUS_CODE_ERROR','ERROR'].includes(String(span.status?.code)))throw Error('OTLP 第 '+position+' 個 span 無 HTTP 狀態碼，且未標示失敗。');
+            status=0;
+          }
+          const start=nanos(span.startTimeUnixNano),elapsed=nanos(span.endTimeUnixNano)-start;
+          if(elapsed<0n||elapsed>1000000000000000n)throw Error('OTLP 第 '+position+' 個 span 起訖時間不合理。');
+          const id=side==='client'?span.spanId:span.parentSpanId;
+          const key=typeof span.traceId==='string'&&typeof id==='string'&&
+            /^(?!0+$)[a-f0-9]{32}$/i.test(span.traceId)&&/^(?!0+$)[a-f0-9]{16}$/i.test(id)
+            ? (span.traceId+id).toLowerCase():null;
+          result.push({key,side,method,path,status,start,elapsedMs:Number(elapsed)/1e6});
+          if(result.length>limit)throw Error('OTLP HTTP 步驟超過 '+limit+'。');
+        }
+      }
+    }
+    if(!result.length)throw Error('OTLP 找不到符合條件的 HTTP 客戶端或伺服器 span。');
+    if(kind==='paired'){
+      const pairs=new Map();
+      for(const row of result){
+        row.auditSide=row.side;
+        row.peerStatus='';
+        if(!row.key)continue;
+        if(!pairs.has(row.key))pairs.set(row.key,{client:[],server:[]});
+        pairs.get(row.key)[row.side].push(row);
+      }
+      for(const {client,server} of pairs.values()){
+        if(client.length===1&&server.length===1&&client[0].method===server[0].method){
+          client[0].peerStatus=server[0].status;
+          server[0].duplicate=true;
+        }
+      }
+    }
+    return result.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0);
+  }
+  function load(text, normalize = false, kind='both') {
+    const raw = text.trim();
+    let inputs;
+    if (raw.startsWith('{')) {
+      const data=parseJSON(raw);
+      if(Object.hasOwn(data,'resourceSpans'))inputs=httpSpans(data.resourceSpans,kind);
+      else{
+        const entries = data?.log?.entries;
+        if (Array.isArray(entries) && entries.length <= limit) {
+          inputs = entries.map(e => ({
+            method:e?.request?.method, path:e?.request?.url, status:e?.response?.status,
+            elapsedMs:e?.time===-1?null:e?.time
+          }));
+        } else if (Array.isArray(entries)) inputs = entries;
+      }
+      if (!inputs) throw Error('缺少 HAR log.entries 或 OTLP resourceSpans 陣列。');
+    } else {
+      const spec={method:['方法','請求方法'],path:['路徑','網址','url'],status:['狀態碼','狀態','statuscode']};
+      const aliases=['耗時毫秒','耗時','elapsedms','durationms','time'];
+      const cols=Papa.parse(raw,{preview:1,skipEmptyLines:'greedy',delimitersToGuess:[',','\t',';']}).data[0]||[];
+      if(cols.some(c=>aliases.includes(c.trim().toLowerCase().replace(/[ _-]/g,''))))spec.elapsedMs=aliases;
+      if(cols.some(c=>['otlp側','對端狀態','auditside','peerstatus'].includes(c.trim().toLowerCase().replace(/[ _-]/g,'')))){
+        spec.auditSide=['OTLP側'];spec.peerStatus=['對端狀態'];
+      }
+      inputs=csv(raw,spec);
+    }
+    if (!inputs.length || inputs.length > limit) throw Error('每份流程需有 1 至 ' + limit + ' 步。');
+    const records=[];
+    inputs.forEach((r,i) => {
+      const prefix = '第 ' + (i+1) + ' 步';
+      const method = typeof r.method==='string' ? r.method.trim().toUpperCase() : '';
+      if (!/^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|TRACE|CONNECT)$/.test(method)) throw Error(prefix + '的 HTTP 方法無效。');
+      let path;
+      try {
+        if (typeof r.path !== 'string' || !/^(https?:\/\/|\/(?!\/))/i.test(r.path) || /[\s\\]/u.test(r.path)) throw Error();
+        path = new URL(r.path,'https://trace.invalid/').pathname;
+      } catch { throw Error(prefix + '需要 HTTP(S) 網址或以 / 開頭的路徑。'); }
+      if (normalize) path = path.split('/').map(s => /^(?:\d+|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(s) ? ':id' : s).join('/');
+      if (!['number','string'].includes(typeof r.status) || !/^(?:0|[1-5]\d\d)$/.test(String(r.status))) throw Error(prefix + '的狀態碼需為 100–599，網路失敗可填 0。');
+      let ms=null;
+      if(r.elapsedMs!=null && r.elapsedMs!==''){
+        const x=r.elapsedMs;
+        if(typeof x==='number'){
+          if(!Number.isFinite(x)||x<0||x>1e9)throw Error(prefix+'耗時毫秒無效。');
+          ms=x;
+        }else if(typeof x==='string')ms=num(x,prefix+'耗時毫秒',0,1e9,false);
+        else throw Error(prefix+'耗時毫秒無效。');
+        ms=Math.round(ms*1e6)/1e6;
+      }
+      if(r.duplicate)return;
+      const auditSide=r.auditSide,peerStatus=r.peerStatus===''||r.peerStatus==null?null:Number(r.peerStatus);
+      if(auditSide!==undefined){
+        if(!['client','server'].includes(auditSide))throw Error(prefix+' OTLP 側別無效。');
+        if(peerStatus!==null&&(auditSide!=='client'||!/^(?:0|[1-5]\d\d)$/.test(String(r.peerStatus))))throw Error(prefix+' 對端狀態無效。');
+      }
+      records.push({method,path,ms,status:Number(r.status),key:method+' '+path,index:records.length+1,auditSide,peerStatus});
+    });
+    return records;
+  }
+
+  function sanitizeInput(text,kind='both') {
+    const records=load(text,false,kind),timed=records.some(r=>r.ms!=null);
+    const audit=!!records[0].auditSide;
+    return [header+(timed?',耗時毫秒':'')+(audit?',OTLP側,對端狀態':''),
+      ...records.map(r => r.method + ',"' + (r.path.startsWith('//')?'https://trace.invalid'+r.path:r.path).replaceAll('"','""') + '",' + r.status+(timed?','+(r.ms??''):'')+(audit?','+r.auditSide+','+(r.peerStatus??''):''))].join('\n');
+  }
+
+  function auditPairs(a,b){
+    const rows=[],flags=[],lines=[];
+    const bad=status=>status===0||status>=400;
+    function measure(steps,label){
+      if(!steps[0].auditSide)return null;
+      const totals={matched:0,unpaired:0,clientOnly:0,serverOnly:0,statusMismatches:0,errorDifferences:0,clientErrors:0,serverErrors:0};
+      for(const step of steps){
+        const client=step.auditSide==='client'?step.status:null;
+        const server=step.auditSide==='server'?step.status:step.peerStatus;
+        const paired=client!==null&&server!==null;
+        let reason='一致';
+        if(paired){
+          totals.matched++;
+          if(bad(client))totals.clientErrors++;
+          if(bad(server))totals.serverErrors++;
+          if(client!==server){
+            totals.statusMismatches++;
+            reason='狀態碼不同';
+            if(bad(client)!==bad(server)){
+              totals.errorDifferences++;
+              reason=bad(client)?'僅客戶端失敗':'僅伺服器端失敗';
+            }
+          }
+        }else{
+          totals.unpaired++;
+          if(client===null){totals.serverOnly++;reason='伺服器端未配對';}
+          else{totals.clientOnly++;reason='客戶端未配對';}
+        }
+        rows.push([label,step.index,step.method,client??'—',server??'—',reason]);
+        flags.push(!paired||client!==server);
+      }
+      lines.push(label+'流程配對 '+totals.matched+' 組，未配對 '+totals.unpaired+' 筆，狀態碼不同 '+totals.statusMismatches+' 組，其中僅一側失敗 '+totals.errorDifferences+' 組。');
+      return totals;
+    }
+    const expected=measure(a,'預期'),actual=measure(b,'實際');
+    return {expected,actual,lines,view:{title:'雙端核對',headers:['流程','去重序號','方法','客戶端狀態','伺服器端狀態','判定'],rows,flags,
+      note:'依流程序號對照原表。只對同一追蹤中方法相同且父子識別碼唯一吻合的兩端配對。未配對可能因採樣、缺識別碼或多重匹配。失敗指狀態 0 或 4xx、5xx。未列原始識別碼與路徑。'}};
+  }
+
+  // Maximize the number of matching operations, then the number of matching statuses.
+  function align(a,b) {
+    const n = a.length, m = b.length, stride=m+1;
+    const dp = new Uint32Array((n+1)*stride);
+    const reward = (i,j) => limit+1 + Number(a[i].status===b[j].status);
+    for (let i=n-1;i>=0;i--) for (let j=m-1;j>=0;j--) {
+      const k=i*stride+j;
+      const diag=a[i].key===b[j].key?reward(i,j)+dp[k+stride+1]:0;
+      dp[k]=Math.max(diag,dp[k+1],dp[k+stride]);
+    }
+    const pairs=[];
+    let i=0,j=0;
+    while (i<n || j<m) {
+      const k=i*stride+j;
+      if (i<n && j<m && a[i].key===b[j].key && dp[k]===reward(i,j)+dp[k+stride+1]) {
+        pairs.push([a[i++],b[j++]]);
+      } else if (j<m && (i===n || dp[k+1]>dp[k+stride])) pairs.push([null,b[j++]]);
+      else pairs.push([a[i++],null]);
+    }
+    // A moved operation is not an extra write. Pair unmatched occurrences
+    // one-to-one, preferring exact statuses before assigning changed statuses.
+    const missing=pairs.filter(pair=>!pair[1]);
+    const added=pairs.filter(pair=>!pair[0]);
+    for(const exact of [true,false]) for(const pair of added){
+      if(pair[0]) continue;
+      const r=pair[1];
+      const moved=missing.find(([l])=>l && l.key===r.key && (!exact || l.status===r.status));
+      if(moved){
+        pair[0]=moved[0];
+        pair[2]=true;
+        moved[0]=null;
+      }
+    }
+    return pairs.filter(([l,r])=>l||r);
+  }
+  function endpoints(a,b,p95Ms,errorPoints) {
+    const grouped=new Map();
+    const fresh=()=>({count:0,errors:0,times:[]});
+    for(const [side,steps] of [a,b].entries())for(const step of steps){
+      if(!grouped.has(step.key))grouped.set(step.key,{method:step.method,path:step.path,sides:[fresh(),fresh()]});
+      const metrics=grouped.get(step.key).sides[side];
+      metrics.count++;
+      if(step.status===0 || step.status>=400)metrics.errors++;
+      if(step.ms!==null)metrics.times.push(step.ms);
+    }
+    const missing='—';
+    const percentile=(x,p)=>x.times.length?x.times[Math.ceil(x.times.length*p/100)-1]:missing;
+    const rate=x=>x.count?Number((100*x.errors/x.count).toFixed(3)):missing;
+    const rows=[],flags=[],alerts=[];
+    let small=0,changes=0,unmeasured=0,comparable=0;
+    for(const {method,path,sides:[l,r]} of grouped.values()){
+      l.times.sort((x,y)=>x-y);r.times.sort((x,y)=>x-y);
+      const a95=percentile(l,95),b95=percentile(r,95);
+      const pDiff=a95===missing||b95===missing?missing:Math.round((b95-a95)*1e6)/1e6;
+      const paired=l.count>0 && r.count>0;
+      const errorDelta=100*(r.errors*l.count-l.errors*r.count);
+      const points=paired?Number((errorDelta/(l.count*r.count)).toFixed(3)):missing;
+      const reasons=[],cautions=[];
+      if(!paired){changes++;reasons.push(r.count?'新增端點':'缺少端點');}
+      if(pDiff!==missing){
+        comparable++;
+        if(pDiff>=p95Ms)reasons.push('P95 變慢');
+      }else if(paired){unmeasured++;cautions.push('無法比較耗時');}
+      // Compare exact ratios; rounded percentages are display-only.
+      if(paired&&errorDelta>=errorPoints*l.count*r.count)reasons.push('錯誤率上升');
+      if([l,r].some(x=>x.times.length<x.count))cautions.push('有耗時缺值');
+      if([l,r].some(x=>x.count>0&&(x.count<20||x.times.length<20))){
+        small++;cautions.push('小樣本');
+      }
+      const reason=reasons.join('、') || (pDiff===missing?'僅比較錯誤率':'未達門檻');
+      rows.push([method,path,reason,l.count,r.count,l.errors,r.errors,rate(l),rate(r),points,l.times.length,r.times.length,
+        percentile(l,50),percentile(r,50),a95,b95,pDiff,cautions.join('、')||'—']);
+      flags.push(reasons.length>0);
+      // Share row numbers only. Paths can include private customer identifiers.
+      if(paired&&reasons.length){
+        const detail=['端點 #'+rows.length+' '+method,reason,'錯誤 '+l.errors+'/'+l.count+' → '+r.errors+'/'+r.count];
+        if(pDiff!==missing)detail.push('P95 '+a95+' → '+b95+' 毫秒');
+        if(cautions.length)detail.push(cautions.join('、'));
+        alerts.push(detail.join('，'));
+      }
+    }
+    const view={
+      title:'端點彙總',
+      headers:['方法','路徑','判定','預期次數','實際次數','預期錯誤','實際錯誤','預期錯誤率%','實際錯誤率%','錯誤率差(百分點)','預期計時','實際計時','預期P50','實際P50','預期P95','實際P95','P95差(毫秒)','樣本提醒','端點編號'],
+      rows:rows.map((row,i)=>[...row,i+1]),flags,
+      note:'依方法、路徑分組，含重試。錯誤含狀態 0 與 4xx、5xx。耗時單位為毫秒，略過缺值，排序後按樣本數乘百分位向上取整選值。任一側請求或有效計時不足 20 筆時，請保守解讀。標記包含新增、缺少與達回歸門檻的端點。'
+    };
+    return {view,alerts,small,changes,unmeasured,comparable};
+  }
+  function run(texts,opts={}) {
+    const normalize = !!num(opts.normalizeIds ?? 0,'合併動態 ID',0,1);
+    const threshold=num(opts.slowMs??200,'變慢門檻',1,1e9);
+    const p95Ms=num(opts.p95Ms??200,'P95 增幅',1,1e9);
+    const errorPoints=num(opts.errorPoints??5,'錯誤率增幅',1,100);
+    const kind=opts.kind??'both';
+    if(!['both','paired','client','server'].includes(kind))throw Error('OTLP 類型無效。');
+    const [a,b]=[0,1].map(i=>{
+      try {return load(texts[i],normalize,kind);}
+      catch(e){throw Error((i?'實際':'預期')+'流程：'+ e.message);}
+    });
+    const pairs=align(a,b);
+    const matched=new Set(pairs.filter(([l,r])=>l&&r).map(([,r])=>r.index));
+    const retryCandidates=new Map(),previous=new Map();
+    for(const step of b){
+      const prior=previous.get(step.key);
+      if(prior && (prior.status===0 || prior.status>=400)){
+        const edge='#'+prior.index+' ('+prior.status+') → #'+step.index+' ('+step.status+')';
+        if(!matched.has(prior.index))retryCandidates.set(prior.index,edge);
+        else if(!matched.has(step.index))retryCandidates.set(step.index,edge);
+      }
+      previous.set(step.key,step);
+    }
+    const flags=[];
+    let extraWrites=0, retries=0, diff=0, slow=0, timed=0;
+    const rows=pairs.map(([left,right,moved])=>{
+      const step=left||right;
+      const delta=left?.ms!=null&&right?.ms!=null ? Math.round((right.ms-left.ms)*1e6)/1e6:null;
+      if(delta!==null)timed++;
+      const slower=delta!==null&&delta>=threshold;
+      if(slower)slow++;
+      const changed=!!moved||!left||!right||left.status!==right.status||slower;
+      if (changed) diff++;
+      flags.push(changed);
+      const reasons=[];
+      if(!right) reasons.push('缺少步驟');
+      else if(!left){
+        if(writes.has(step.method)){reasons.push('額外寫入');extraWrites++;}
+        else reasons.push('額外步驟');
+        if(retryCandidates.has(step.index)){reasons.push('疑似重試');retries++;}
+      } else {
+        if(moved) reasons.push('順序改變');
+        if(left.status!==right.status) reasons.push('狀態改變');
+        if(slower)reasons.push('耗時增加');
+        if(!changed) reasons.push('一致');
+      }
+      return [reasons.join('、'),left?.index??'—',right?.index??'—',step.method,step.path,left?.status??'—',right?.status??'—',
+        left?.ms??'—',right?.ms??'—',delta??'—',retryCandidates.get(right?.index)??'—'];
+    });
+    const {view,alerts,small,changes,unmeasured,comparable}=endpoints(a,b,p95Ms,errorPoints);
+    const audit=auditPairs(a,b);
+    const summary=[
+      'API 流程回歸檢查｜'+alerts.length+' 個端點達門檻，'+changes+' 個端點新增或缺少。',
+      '預期 '+a.length+' 步，實際 '+b.length+' 步，差異 '+diff+' 步。額外寫入請求 '+extraWrites+' 次，疑似重試 '+retries+' 次。',
+      ...audit.lines,
+      '單步變慢至少 '+threshold+' 毫秒有 '+slow+' 步。端點門檻為 P95 增加至少 '+p95Ms+' 毫秒或錯誤率上升至少 '+errorPoints+' 個百分點。',
+      '依方法與路徑彙總，忽略主機及查詢'+(normalize?'，已合併數字與 UUID 路徑段':'')+'。'+comparable+' 個端點可比較 P95，'+unmeasured+' 個前後皆有請求但計時不足。',
+      ...alerts.slice(0,10),
+      ...(alerts.length>10?['其餘 '+(alerts.length-10)+' 個請見端點彙總。']:[]),
+      ...(small?[small+' 個端點屬小樣本（少於 20 筆），P95 可能等於最大值，請重測。']:[]),
+      '建議按端點編號核對請求量與錯誤碼，確認是否有合法重試。報告未列出原始路徑。'
+    ].join('\n');
+    return {
+      views:audit.lines.length?[view,audit.view]:[view],summary,
+      ...(audit.lines.length?{pairAudit:{expected:audit.expected,actual:audit.actual}}:{}),
+      counts:{expected:a.length,actual:b.length,differences:diff,extraWrites,retries,slowSteps:slow,
+        endpointRegressions:alerts.length,changedEndpoints:changes,smallSamples:small,untimedEndpoints:unmeasured},
+      stats:[['實際步驟',b.length],['差異',diff],['額外寫入',extraWrites],['疑似重試',retries]],
+      headers:['判定','預期序號','實際序號','方法','路徑','預期狀態','實際狀態','預期毫秒','實際毫秒','毫秒差','重試序號與狀態'],rows,flags,
+      note:'可比較耗時 '+timed+' 步，變慢至少 '+threshold+' 毫秒的有 '+slow+' 步。缺少耗時不判定變慢。額外寫入只計 POST、PUT、PATCH、DELETE 的多出請求，未確認資料變更。疑似重試依網路錯誤或 4xx、5xx 後的同端點重複呼叫推定。忽略主機、查詢、標頭與內容，平行請求可能因順序不同而誤報。'+(normalize?'已合併純數字與 UUID 路徑片段，可能隱藏資源差異。':'')
+    };
+  }
+  return {
+    title:'API 流程比對',
+    subtitle:'比對請求與重試，按端點檢查 P50、P95 及錯誤率變化。每份最多 1,200 步。',
+    inputs:[
+      {label:'預期流程',hint,sample:[header+',耗時毫秒','GET,/cart,200,65','POST,/orders,201,102','GET,/orders/82,200,48','POST,/notify,202,75','GET,/cart,200,74'].join('\n')},
+      {label:'實際流程',hint,sample:[header+',耗時毫秒','GET,/cart,200,364','POST,/orders,503,421','POST,/orders,201,104','GET,/orders/82,500,50','POST,/notify,202,76','GET,/cart,200,90'].join('\n')}
+    ],
+    options:[{key:'normalizeIds',label:'合併數字與 UUID 路徑段（0 關，1 開）',value:0,min:0,max:1},
+      {key:'slowMs',label:'單步變慢（毫秒）',value:200,min:1,max:1e9},
+      {key:'p95Ms',label:'P95 增幅（毫秒）',value:200,min:1,max:1e9},
+      {key:'errorPoints',label:'錯誤率增幅（百分點）',value:5,min:1,max:100}],
+    run,sanitizeInput
+  };
+})();
+if(typeof module!=='undefined') module.exports=app;
+
+</script><script>
+'use strict'
+function localizeTraceHistory(keys,runs,args={}){
+ const rows=[],flags=[]
+ const latency=Number(args.p95Ms??200),errorLimit=Number(args.errorPoints??5)
+ const pct=n=>Math.round(n*1e6)/1e6
+ let firstBreach=null,affected=0,unknown=0
+ for(const key of keys){
+  const samples=runs.map(({data,col,name},index)=>{
+   const r=data.get(key)
+   if(!r||!r[3+col])return null
+   return {name,index,n:r[3+col],errors:r[5+col],timed:r[10+col],p95:r[14+col]}
+  })
+  const base=samples[0],later=samples.slice(1)
+  let first=null,worstTime=null,worstErrors=null,breaches=0,latest=null
+  if(base)for(const s of later){
+   if(!s)continue
+   const timed=base.timed>0&&s.timed>0
+   const ms=timed?pct(s.p95-base.p95):null
+   const numerator=100*(s.errors*base.n-base.errors*s.n),denominator=base.n*s.n
+   const hit=[]
+   if(timed&&ms>=latency)hit.push('P95')
+   if(numerator>=errorLimit*denominator)hit.push('錯誤率')
+   if(timed&&(!worstTime||ms>worstTime.value))worstTime={name:s.name,value:ms}
+   if(!worstErrors||numerator/denominator>worstErrors.value)worstErrors={name:s.name,value:numerator/denominator}
+   if(hit.length){
+    breaches++
+    first??={...s,reason:hit.join('、')}
+    if(firstBreach===null||s.index<firstBreach)firstBreach=s.index
+   }
+   if(s.index===runs.length-1)latest=hit.length?'末批達門檻':!timed?'末批缺計時':'末批未達門檻'
+  }
+  if(first)affected++
+  const missing=samples.filter(s=>!s).length
+  const untimed=samples.filter(s=>s&&!s.timed).length
+  const partial=samples.some(s=>s&&s.timed>0&&s.timed<s.n)
+  const small=samples.some(s=>s&&(s.n<20||s.timed>0&&s.timed<20))
+  const quality=[missing&&('缺 '+missing+' 批請求'),untimed&&('缺 '+untimed+' 批計時'),partial&&'部分計時缺值',small&&'小樣本'].filter(Boolean)
+  if(!base||!worstErrors)unknown++
+  rows.push([key,!base?'基準無請求':latest||'末批無請求',first?.name??'—',first?.reason??'—',breaches,
+   worstTime?.name??'—',worstTime?.value??'—',worstErrors?.name??'—',worstErrors?pct(worstErrors.value):'—',quality.join('、')||'完整'])
+  flags.push(!!first||!!missing||!!untimed)
+ }
+ const summary='歷次回歸定位｜'+(runs.length-1)+' 批對照同一預期基準，'+affected+' 個端點曾達門檻。'+
+  (firstBreach!==null?'最早發生於第 '+firstBreach+' 個對照批次。':'')+
+  (unknown?'有 '+unknown+' 個端點缺基準或後續請求。':'')
+ const view={title:'回歸定位',headers:['端點','末批狀態','首次達門檻批次','首次原因','達門檻批數','最大P95差批次','最大P95差(毫秒)','最大錯誤率差批次','最大錯誤率差(百分點)','資料提醒'],rows,flags,
+  note:'每批均與預期基準相比。P95 增加至少 '+latency+' 毫秒或錯誤率上升至少 '+errorLimit+' 個百分點即達門檻。同分列最早批次，差值為負代表改善。無請求或無計時不補零，仍會檢查可比較的錯誤率。標記曾達門檻或缺整批請求或計時的列。檔名順序不代表實際發生時間。'}
+ return {view,summary}
+}
+function historyDemo(){
+ function sample(extra,errors){
+  return ['method,path,status,elapsedMs',...Array.from({length:100},(_,i)=>'GET,/catalog,'+(i<errors?503:200)+','+(i+1+extra))].join('\n')
+ }
+ return {texts:[sample(0,0),sample(0,0)],batch:[{name:'01-warm.csv',text:sample(15,0)},{name:'02-regression.csv',text:sample(250,8)}]}
+}
+if(typeof module!=='undefined')module.exports={localizeTraceHistory,historyDemo}
+if(typeof window!=='undefined')window.traceHistory=function(host){
+ const box=document.createElement('details')
+ box.open=true;box.className='importer'
+ box.innerHTML='<summary>OpenTelemetry 與歷次執行比較</summary><div class="actions"><label>OTLP 範圍 <select id="kind"><option value="both">兩端全計</option><option value="paired">配對去重（保留 Client）</option><option value="client">只看 Client</option><option value="server">只看 Server</option></select></label><label>中間批次（選填）<input type="file" multiple id="runs" accept=".json,.csv,.har"></label><button id="clearRuns">移除中間批次</button></div><p>請先選範圍再匯入，切換會清除已轉換的輸入。同時包含 Client 與 Server 可能重複計數。最多 10 個中間檔，依檔名自然排序，置於預期與實際之間；不改變兩端回歸判定。</p><p id="runStatus" role="status"></p>'
+ host.before(box)
+ const picker=box.querySelector('#runs'),status=box.querySelector('#runStatus'),kind=box.querySelector('#kind')
+ let simulated=false,batch=[],ticket=0,pending=false,bad=false
+ function reset(){simulated=false;ticket++;batch=[];pending=false;bad=false;picker.value='';status.textContent=''}
+ function demo(){
+  reset()
+  const data=historyDemo()
+  simulated=true;batch=data.batch
+  status.textContent='模擬批次 · '+batch.map(x=>x.name).join(' → ')
+  return data.texts
+ }
+ box.querySelector('#clearRuns').onclick=()=>{reset();host.dispatchEvent(new Event('historychange'))}
+ picker.onchange=async()=>{
+  const files=[...picker.files].sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}))
+  if(!files.length)return
+  reset();const id=ticket
+  pending=true;host.dispatchEvent(new Event('historychange'))
+  try{
+   if(files.length>10||files.some(f=>f.size>5242880)||files.reduce((n,f)=>n+f.size,0)>15728640)throw Error('限 10 份，每份 5 MB、合計 15 MB 以內。')
+   if(new Set(files.map(f=>f.name)).size<files.length)throw Error('請使用不同的檔名。')
+   const next=[]
+   for(const f of files){
+    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
+    if(id!==ticket)return
+    next.push({name:f.name,text:app.sanitizeInput(raw,kind.value)})
+   }
+   batch=next
+   status.textContent='已加入 '+next.map(f=>f.name).join(' → ')
+  }catch(e){if(id===ticket){bad=true;status.textContent='中間批次未載入，請重選或移除。'+e.message}}
+  finally{if(id===ticket)pending=false}
+ }
+ function attach(r,args,sourceMarks=[]){
+  if(simulated&&sourceMarks.some(x=>x!=='範例'))throw Error('請先移除模擬中間批次，再使用自訂流程。')
+  if(!simulated&&batch.length&&sourceMarks.includes('範例'))throw Error('請先替換兩端範例，再加入自訂中間批次。')
+  if(bad||pending)throw Error('請先完成中間批次匯入或按移除。')
+  const first=r.views[0].rows, collect=rows=>new Map(rows.map(x=>[x[0]+' '+x[1],x]))
+  const runs=[{name:'預期',data:collect(first),col:0},...batch.map(f=>({name:f.name,data:collect(app.run([f.text,f.text],args).views[0].rows),col:0})),{name:'實際',data:collect(first),col:1}]
+  const keys=[...new Set(runs.flatMap(x=>[...x.data.keys()]))]
+  const rows=[],flags=[]
+  for(const key of keys){
+   for(const {name,data,col} of runs){
+    const row=data.get(key)
+    if(!row||!row[3+col]){rows.push([key,name,0,'—',0,'—','—','無請求']);flags.push(true);continue}
+    const timed=row[10+col],n=row[3+col]
+    const health=timed===0?'無計時':timed<20?'小樣本':timed<n?'部分缺值':'完整'
+    rows.push([key,name,n,row[7+col],timed,row[12+col],row[14+col],health])
+    flags.push(health!=='完整'||row[5+col]>0)
+   }
+  }
+  r.views.push({title:'歷次趨勢',headers:['端點','執行批次','請求數','錯誤率%','計時數','P50 毫秒','P95 毫秒','資料品質'],rows,flags,note:'每列是一個端點在一批執行中的觀測。標記包含錯誤或資料不足。中間批次只供趨勢參考。CSV 含路徑和檔名。'})
+  const historyIndex=r.views.length
+  if(batch.length){
+   const report=localizeTraceHistory(keys,runs,args)
+   r.views.push(report.view)
+   r.summary+='\n'+report.summary
+  }
+  r.history={keys,runs,rows,historyIndex}
+ }
+ function draw(host,r){
+  const {keys,runs,rows,historyIndex}=r.history
+  const node=document.createElement('section')
+  node.className='importer'
+  node.innerHTML='<div class="actions"><h2>各批次 P95（毫秒）</h2><select id="historyKey" aria-label="趨勢端點"></select><button id="showHistory">查看歷次趨勢</button></div><div id="trendList"></div><small>無請求、無計時不補零。點「歷次趨勢」匯出數據。</small>'
+  host.append(node)
+  const select=node.querySelector('select'),list=node.querySelector('#trendList')
+  keys.forEach((k,i)=>select.add(new Option(k,i)))
+  function paint(){
+   const start=Number(select.value)*runs.length,subset=rows.slice(start,start+runs.length)
+   const max=Math.max(.001,...subset.map(x=>Number(x[6])||0))
+   list.replaceChildren()
+   for(const x of subset){
+    const line=document.createElement('div');line.className='trendRow'
+    const label=document.createElement('span'),meter=document.createElement('progress'),detail=document.createElement('span')
+    label.textContent=x[1];meter.max=max;meter.value=Number(x[6])||0;meter.setAttribute('aria-label',x[1]+' P95')
+    detail.textContent=x[6]+' · '+x[7]+' · 錯誤率 '+(x[3]==='—'?'—':x[3]+'%')
+    line.append(label,meter,detail);list.append(line)
+   }
+  }
+  function open(index){document.getElementById('view'+index).click();document.querySelector('.viewTabs').scrollIntoView()}
+  const show=node.querySelector('button')
+  show.onclick=()=>open(historyIndex)
+  if(runs.length>2){
+   const locate=document.createElement('button')
+   locate.id='showBreaches';locate.textContent='查看回歸定位';locate.onclick=()=>open(historyIndex+1)
+   show.after(locate)
+  }
+  select.onchange=paint;paint()
+ }
+ return {kind,reset,attach,draw,demo}
+}
+
+</script><script>
+'use strict'
+;(()=>{
+const $=id=>document.getElementById(id)
+const scrub=locationSafe('scrub'),trace=locationSafe('trace')
+function locationSafe(k){return document.body.dataset.mode===k}
+function el(tag,txt,parent,cls){
+ const x=document.createElement(tag)
+ if(txt!==undefined)x.textContent=txt
+ if(cls)x.className=cls
+ if(parent)parent.append(x)
+ return x
+}
+function btn(parent,label,action,cls){const b=el('button',label,parent,cls);b.type='button';b.onclick=action;return b}
+function download(name,text){
+ const url=URL.createObjectURL(new Blob([text],{type:name.endsWith('.csv')?'text/csv;charset=utf-8':'text/plain;charset=utf-8'}))
+ const a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)
+}
+const inputs=[],options={},marks=[]
+let epoch=0,jsonMode,lineMode,privateFields,resetBook,historyTool
+const mode=document.body.dataset.mode
+const ticket=[],pending=new Set()
+function dropOptionalSamples(i){
+ if(app.inputs[i].optional)return
+ app.inputs.forEach((x,j)=>{
+  if(x.optional&&marks[j]==='範例'){
+   inputs[j].value='';marks[j]='空白';$('mark'+j).textContent='空白'
+  }
+ })
+}
+function clear(message='資料已變更，請重新執行。'){
+ if($('mixed')){$('mixed').hidden=true;$('confirmMix').checked=false}
+ $('error').textContent=message;$('result').replaceChildren()
+}
+function change(i){
+ if(i!==undefined){marks[i]='編輯中';$('mark'+i).textContent=marks[i]}
+ clear()
+}
+function reset(demo){
+ epoch++;pending.clear();resetBook?.();historyTool?.reset()
+ if($('seasonal'))$('seasonal').checked=false
+ if(jsonMode){jsonMode.checked=false;lineMode.checked=false;privateFields.value='';privateFields.disabled=true}
+ inputs.forEach((a,i)=>{a.value=demo?app.inputs[i].sample:'';marks[i]=demo?'範例':'空白';$('mark'+i).textContent=marks[i]})
+ app.options.forEach(o=>options[o.key].value=o.value)
+ clear('');if(demo)run()
+}
+function draw(){
+ document.title=app.title+' · YC Lab'
+ $('title').textContent=app.title;$('desc').textContent=app.subtitle
+ if(mode==='metric')resetBook=window.bindWorkbook($('inputs'),(values,names)=>{
+  epoch++;pending.clear()
+  values.forEach((value,i)=>{inputs[i].value=value;marks[i]=value?'已匯入':'空白';$('mark'+i).textContent=names[i]})
+  clear('');run(true)
+ },readOptions)
+ if(trace){
+  historyTool=window.traceHistory($('inputs'))
+  historyTool.kind.onchange=()=>reset(false)
+  btn($('controls'),'試看雙端狀態衝突',()=>{
+   reset(false);historyTool.kind.value='paired'
+   inputs.forEach((a,i)=>{
+    a.value='方法,路徑,狀態碼,耗時毫秒,OTLP側,對端狀態\nGET,/orders,200,85,client,'+(i?'503':'200')
+    marks[i]='範例';$('mark'+i).textContent='配對後範例'
+   })
+   run(true);$('view2')?.click()
+  }).id='pairExample'
+  $('inputs').addEventListener('historychange',()=>clear())
+ }
+ $('example').onclick=()=>reset(true);$('empty').onclick=()=>reset(false)
+ app.inputs.forEach(({label,hint,sample},i)=>{
+ const panel=el('section',undefined,$('inputs'),'panel')
+ el('h2',label,panel);el('p',hint,panel)
+ const bar=el('div',undefined,panel,'actions')
+ const f=el('input',undefined,panel);f.type='file';f.hidden=true;f.accept=scrub?'.txt,.log,.json,.jsonl,.csv':trace?'.har,.csv,.json,.txt':'.csv,.tsv,.txt'
+ const a=el('textarea',undefined,panel);inputs.push(a);a.spellcheck=false;a.autocomplete='off';a.setAttribute('aria-label',label);a.oninput=()=>{ticket[i]=(ticket[i]||0)+1;pending.delete(i);dropOptionalSamples(i);change(i)};a.wrap='off'
+ btn(bar,'匯入檔案',()=>f.click())
+ if(app.inputs[i].optional)btn(bar,'略過選填',()=>{a.value='';a.dispatchEvent(new Event('input'));marks[i]='空白';$('mark'+i).textContent='空白'})
+ if(!scrub)btn(bar,'範例 CSV ↓',()=>download(document.body.dataset.mode+'-'+(i+1)+'.csv','\ufeff'+sample))
+ const mark=el('small','',bar);mark.id='mark'+i
+ f.onchange=async()=>{
+ const file=f.files[0];f.value='';if(!file)return
+ const version=epoch,token=ticket[i]=(ticket[i]||0)+1
+ pending.add(i);clear('讀取檔案中…')
+ try{
+ if(file.size>5*1024*1024)throw Error('每檔上限 5 MB')
+ const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+ if(version!==epoch||ticket[i]!==token)return
+ if(!text.trim()||text.includes('\0'))throw Error('請用非空 UTF-8 純文字檔')
+ a.value=app.sanitizeInput?app.sanitizeInput(text,historyTool?.kind.value):text
+ dropOptionalSamples(i)
+ clear();marks[i]='已匯入';mark.textContent=file.name
+ }catch(e){if(version===epoch&&ticket[i]===token)clear('匯入失敗，保留原輸入。'+(e instanceof TypeError?'請確認 UTF-8 編碼。':e.message))}
+ finally{if(version===epoch&&ticket[i]===token)pending.delete(i)}
+ }
+ })
+ for(const o of app.options){
+ const l=el('label',o.label+' ',$('controls')),x=el('input',undefined,l)
+ x.type='number';x.min=o.min;x.max=o.max;x.step='any';options[o.key]=x;x.oninput=()=>change()
+ }
+ if(scrub){
+  const label=el('label','保留 JSON 結構',$('controls'))
+  jsonMode=el('input');jsonMode.type='checkbox';jsonMode.id='jsonMode';label.prepend(jsonMode)
+  privateFields=el('input',undefined,$('controls'));privateFields.type='text';privateFields.placeholder='附加欄位，如 name,customerId';privateFields.setAttribute('aria-label','JSON 敏感欄位');privateFields.id='fields'
+  privateFields.oninput=()=>clear()
+  const lineLabel=el('label','JSONL 每行一個物件',$('controls'))
+  lineMode=el('input');lineMode.type='checkbox';lineMode.id='lineMode';lineLabel.prepend(lineMode)
+  for(const input of [lineMode,jsonMode])input.onchange=()=>{
+   if(input.checked)(input===lineMode?jsonMode:lineMode).checked=false
+   privateFields.disabled=!jsonMode.checked&&!lineMode.checked;clear()
+  }
+  btn($('controls'),'載入 JSON 範例',()=>{
+   reset(false);jsonMode.checked=true;privateFields.disabled=false;privateFields.value='customerId'
+   inputs[0].value=JSON.stringify({event:217,customerId:5031,contact:{email:'qa@example.org',apiToken:'demo-value'},ok:true},null,2)
+   marks[0]='範例';$('mark0').textContent='JSON 範例';run()
+  }).id='jsonExample'
+ }
+ function loadExample(values){
+  values.forEach((v,i)=>{inputs[i].value=v;marks[i]='範例';$('mark'+i).textContent='範例'})
+  run(true)
+ }
+ if(mode==='metric'){
+  const label=el('label','啟用歷年同月比較',$('controls'))
+  const season=el('input');season.type='checkbox';season.id='seasonal';label.prepend(season)
+  season.onchange=()=>clear()
+  btn($('controls'),'試看七月旺季',()=>{
+   reset(false);season.checked=true
+   const hist=['group,period,value']
+   for(const [year,n] of [[2023,95],[2024,100],[2025,105]]){
+    hist.push('門市,'+year+'-07,'+n,'網購,'+year+'-07,'+n)
+   }
+   loadExample(['group,segment,value\n門市,本店,60\n網購,官網,40\n網購,平台,20',
+    'group,segment,value,period\n門市,本店,102,2026-07\n網購,官網,45,2026-07\n網購,平台,100,2026-07',hist.join('\n')])
+   $('seasonView')?.click()
+  }).id='seasonExample'
+ }
+ if(trace)btn($('controls'),'試看中途變慢後恢復',()=>{
+  reset(false);historyTool.kind.value='both'
+  loadExample(historyTool.demo());$('showBreaches')?.click()
+ }).id='trendExample'
+ const mix=el('label','確認保留其餘範例資料一起試算',$('controls'))
+ mix.id='mixed';mix.hidden=true
+ const consent=el('input');consent.type='checkbox';consent.id='confirmMix';mix.prepend(consent)
+ consent.onchange=()=>{if(!consent.checked)clear()}
+ btn($('controls'),scrub?'產生遮罩稿':'執行分析',()=>run(true),'primary').id='run'
+ reset(true)
+}
+function readOptions(){
+ const args=Object.fromEntries(Object.entries(options).map(([k,x])=>[k,x.value]))
+ if(mode==='metric')args.seasonal=$('seasonal').checked
+ return args
+}
+function run(jump=false){
+ const confirmed=$('confirmMix').checked
+ clear('')
+ try{
+ if(pending.size)throw Error('檔案仍在讀取，請稍候')
+ if(!scrub&&marks.includes('範例')&&marks.includes('已匯入'))throw Error('尚有範例欄位。請替換所有範例再執行，避免混用。')
+ if(!scrub&&marks.includes('範例')&&marks.includes('編輯中')){
+  $('mixed').hidden=false;$('confirmMix').checked=confirmed
+  if(!confirmed){$('error').textContent='部分欄位仍使用範例。請替換範例，或勾選確認後再執行。';$('confirmMix').focus();return}
+ }
+ if(inputs.some(a=>a.value.length>5242880))throw Error('輸入超過 5 MB 字元限制')
+ const args=readOptions()
+ const texts=inputs.map(a=>a.value)
+ if(trace&&app.sanitizeInput)texts.forEach((s,i)=>{if(/^\s*\{/.test(s))inputs[i].value=texts[i]=app.sanitizeInput(s,historyTool.kind.value)})
+ const structured=scrub&&(jsonMode.checked||lineMode.checked)
+ const draft=(text,audit)=>structured?(lineMode.checked?app.jsonLines:app.jsonDraft)(text,texts[1],privateFields.value,audit):app.run([text,texts[1]],audit)
+ const r=scrub?draft(texts[0],false):app.run(texts,args)
+ if(trace)historyTool.attach(r,args,marks)
+ const root=$('result'),stats=el('div',undefined,root,'stats')
+ for(const [label,value] of r.stats){const item=el('article',undefined,stats);el('small',label,item);el('strong',value,item)}
+ if(confirmed)el('p','此結果包含部分範例資料，僅供試算。',root,'audit warn')
+ if(scrub)el('p',r.note,root)
+ if(scrub){
+ el('h2','遮罩稿 · 僅此區內容會下載',root)
+ const txt=el('textarea',undefined,root,'masked');txt.value=r.masked;txt.spellcheck=false;txt.setAttribute('aria-label','遮罩稿')
+ const audit=el('p',undefined,root,'audit');audit.setAttribute('role','status')
+ const review=el('div',undefined,root,'actions'),label=el('label','我已逐行覆核遮罩稿',review),check=el('input')
+ check.type='checkbox';label.prepend(check)
+ const save=btn(review,'下載遮罩稿',()=>download(lineMode.checked?'reviewed.jsonl':structured?'reviewed.json':'reviewed.txt',txt.value),'primary')
+ save.disabled=true;save.id='save'
+ const receipt=btn(review,'下載覆核統計',()=>{
+  if(!check.checked||check.disabled)return
+  download('review-counts.json',JSON.stringify({version:'0.7',format:lineMode.checked?'jsonl':structured?'json':'text',
+   initialMatches:r.rows.length,finalPlaceholderCount:(txt.value.match(/\[MASK-\d+\]/g)||[]).length,
+   reviewerConfirmed:true,scope:'本次人工確認，代號數含原有標記，未保證無漏判'},null,2))
+ })
+ receipt.id='receipt';receipt.disabled=true
+ if(!structured){
+  el('small','可在遮罩稿選取漏掉的姓名或代號，再遮罩全文相同字詞。請核對同名誤判。',root)
+  btn(review,'遮罩全部同詞',()=>{
+   const word=txt.value.slice(txt.selectionStart,txt.selectionEnd).trim()
+   try{
+    const result=app.maskSelected(txt.value,word)
+    txt.value=result;checkDraft()
+   }catch(e){check.checked=false;check.disabled=true;save.disabled=receipt.disabled=true;audit.textContent=e.message;audit.classList.add('warn')}
+  }).id='maskSelection'
+ }
+ function checkDraft(){
+  check.checked=false;check.disabled=true;save.disabled=receipt.disabled=true
+  try{
+   const alerts=draft(txt.value,true).rows
+   check.disabled=alerts.length>0
+   audit.textContent=alerts.length?'仍有 '+alerts.length+' 處候選。請修改或重新遮罩。'+alerts.slice(0,5).map(x=>'第 '+x[2]+' 行 '+x[1]).join('、'):'複查未發現其他規則命中。仍請檢查姓名及未標示的敏感內容。'
+   audit.classList.toggle('warn',!!alerts.length)
+  }catch(err){audit.textContent=err.message;audit.classList.add('warn')}
+ }
+ check.onchange=()=>save.disabled=receipt.disabled=check.disabled||!check.checked
+ txt.oninput=()=>{check.checked=false;check.disabled=true;save.disabled=receipt.disabled=true;audit.textContent='已修改，請按「重新檢查」後再覆核。'}
+ btn(review,'重新檢查',checkDraft).id='audit'
+ btn(review,'遮罩新增內容',()=>{
+  try{txt.value=draft(txt.value,true).masked;checkDraft()}
+  catch(err){checkDraft()}
+ }).id='remask'
+ checkDraft()
+ const tests=el('details',undefined,root)
+ el('summary','查看 12 個內建漏判與誤判案例',tests)
+ const fixtures=app.benchmark()
+ el('p',fixtures.map(x=>x.join(' · ')).join('　/　')+'。範例展示規則限制，不代表真實資料準確率。若需遮罩姓名，請加入自訂詞。',tests)
+ el('h2','首次掃描記錄 · 手動修改後行號可能改變',root)
+ }
+ renderWorkspace(root,r,confirmed)
+ if(jump)root.scrollIntoView({block:'start'})
+ }catch(e){clear(e.message||'請檢查輸入格式');$('error').scrollIntoView({block:'nearest'})}
+}
+function renderWorkspace(root,report,confirmed){
+ const views=[report,...(report.views||[])]
+ const labels={metric:'群組差異',trace:'逐步比對',kit:'用料分配',reorder:'需求試算'}
+ if(mode==='metric')window.metricDashboard(el('section',undefined,root,'importer'),{...report,confirmed},name=>{
+   select(1,{title:name,match:row=>row[0]===name});tabs.scrollIntoView()
+ })
+ if(trace)historyTool.draw(root,report)
+ const top=el('div',undefined,root,'overview')
+ const tabs=el('div',undefined,root,'actions viewTabs')
+ const pane=el('section',undefined,root,'dataPane')
+ const buttons=[]
+ function select(index,scope){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index?'true':'false'))
+  pane.replaceChildren()
+  const view=views[index]
+  if(scope){
+   const filter=el('div',undefined,pane,'actions')
+   el('b',scope.title,filter);btn(filter,'解除限定',()=>select(index)).id='resetScope'
+  }
+  if(!scrub)el('p',view.note,pane)
+  const drill=views.length>1&&((mode==='metric'&&views[1].title==='細分貢獻'&&!index)||(trace&&index===1))?(x)=>{
+   const title=trace?x[0]+' '+x[1]:x[0]
+   select(trace?0:1,{title,match:row=>trace?row[3]===x[0]&&row[4]===x[1]:row[0]===x[0]})
+   tabs.scrollIntoView({block:'start'})
+  }:null
+  renderTable(pane,view,index,scope,drill)
+ }
+ if(views.length>1)views.forEach((v,i)=>{
+  const b=btn(tabs,i?v.title:labels[mode],()=>select(i))
+  b.id='view'+i;buttons.push(b)
+ })
+ for(const [title,id] of [['同月比較','seasonView']]){
+  const idx=views.findIndex(v=>v.title===title)
+  if(idx<0)continue
+  const section=el('article',undefined,top,'insight')
+  el('h2',title+' · '+views[idx].flags.filter(Boolean).length+' 列標記',section)
+  el('p',views[idx].note,section)
+  btn(section,'查看'+title,()=>{select(idx);tabs.scrollIntoView({block:'start'})}).id=id
+ }
+ const evidence=views.findIndex(v=>v.title==='歷史異常覆核'||v.title==='雙端核對')
+ if(evidence>0){
+  const v=views[evidence],n=v.flags.filter(Boolean).length
+  const summary=el('article',undefined,top,'insight')
+  el('h2',v.title+' · '+n+' 列標記',summary)
+  el('p',trace?'核對首尾兩批。即使客戶端成功，伺服器也可能回報失敗。':'異常判定以各組歷史為準。參考範圍未校正季節性。',summary)
+  btn(summary,'查看'+v.title,()=>{select(evidence);tabs.scrollIntoView({block:'start'})}).id='openEvidence'
+ }
+ if(report.summary){
+  const data=views[1]
+  if(data&&(trace||data.title==='細分貢獻')){
+   const panel=el('article',undefined,top,'insight')
+   const groups=new Map()
+   if(!trace)for(const x of data.rows){
+    const g=groups.get(x[0])||{name:x[0],pos:0,neg:0}
+    g.pos+=Math.max(0,x[5]);g.neg+=Math.max(0,-x[5]);groups.set(g.name,g)
+   }
+   const list=trace?data.rows.map((x,i)=>({name:'#'+x[18]+' '+x[0]+' '+x[1],key:x,alert:data.flags[i],a:x[14],b:x[15]})).sort((x,y)=>Number(y.alert)-Number(x.alert)||((Number(y.b)||0)-(Number(y.a)||0))-((Number(x.b)||0)-(Number(x.a)||0))):[...groups.values()].sort((x,y)=>Math.min(y.pos,y.neg)-Math.min(x.pos,x.neg)||y.pos+y.neg-x.pos-x.neg)
+   const shown=list.slice(0,5)
+   el('h2',trace?'端點 P95 對照':'群組內的增減',panel)
+   el('small',trace?'藍色為預期，橘色為實際（毫秒）。點列查看請求。':'綠色為細分增加，橘色為細分減少。點列查看來源。',panel)
+   const max=Math.max(0.001,...shown.flatMap(g=>trace?[Number(g.a)||0,Number(g.b)||0]:[g.pos,g.neg]))
+   for(const g of shown){
+    const b=btn(panel,'',()=>{
+     select(trace?0:1,{title:g.name,match:row=>trace?row[3]===g.key[0]&&row[4]===g.key[1]:row[0]===g.name})
+     tabs.scrollIntoView({block:'start'})
+    },'bars')
+    el('span',g.name,b,'barTitle')
+    const vals=trace?[g.a,g.b]:[g.pos,g.neg]
+    vals.forEach((n,i)=>{
+     const line=el('span',undefined,b,'barLine')
+     const track=el('span',undefined,line,'barTrack')
+     el('span',undefined,track,'fill').style.width=((Number(n)||0)/max*100)+'%'
+     el('span',n==='—'?'無計時':(trace?'':i?'−':'+')+n.toLocaleString('zh-Hant',{maximumFractionDigits:3}),line)
+    })
+   }
+   el('small',(trace?'優先顯示達門檻或增減的端點，少於 20 筆須重測。':'先列組內抵消最多者。')+'顯示 '+shown.length+' / '+list.length,panel)
+  }
+  const panel=el('article',undefined,top,'insight')
+  const actions=el('div',undefined,panel,'actions')
+  el('h2',trace?'回歸檢查摘要':mode==='metric'?'管理摘要與優先覆核項目':'試算摘要',actions)
+  const reportText=(confirmed?'含部分範例資料，僅供試算。\n':'')+report.summary
+  btn(actions,'下載完整摘要',()=>download(mode+'-summary.txt',reportText)).id='summary'
+  const body=el('div',reportText,panel,'brief');body.tabIndex=0
+  if(trace)el('small','文字摘要不含原始路徑。表格與 CSV 仍保留路徑。',panel)
+ }
+ select(0)
+}
+function renderTable(root,r,index,scope,drill){
+ const bar=el('div',undefined,root,'actions'),q=el('input',undefined,bar)
+ q.type='search';q.placeholder='搜尋結果';q.setAttribute('aria-label','搜尋結果')
+ const l=el('label','只看標記列',bar),flag=el('input');flag.type='checkbox';l.prepend(flag);if(scrub)l.hidden=true
+ const count=el('small','',bar)
+ let filtered=[],page=0,sort=-1,asc=true
+ const save=scrub?null:btn(bar,'匯出篩選結果 CSV',()=>{
+ const safe=x=>typeof x==='string'&&/^[\s\uFEFF]*[=+@\-＝＋＠－]/u.test(x)?"'"+x:x
+ download(mode+(index?'-details':'-report')+'.csv','\ufeff'+Papa.unparse([r.headers.map(h=>h==='催交'?'整箱前催交':h),...filtered.map(i=>r.rows[i].map(safe))]))
+ },'primary')
+ if(save)save.id='save'
+ const compact=index>1?null:index?(trace?['端點編號','方法','路徑','判定','實際次數','預期P95','實際P95','錯誤率差(百分點)','樣本提醒']:r.title==='細分貢獻'?['群組','細分','前期','本期','細分差額','組內抵消額','覆核']:null):{
+  reorder:['料號','建議處理','來源','採用日需求','手填採購','建議採購','採購變化','採購後仍缺'],
+  metric:['群組','狀態','本期','差額','變動率','歷史中位數','偏離分數','歷史判定','覆核'],
+  trace:['判定','方法','路徑','預期狀態','實際狀態','毫秒差','重試序號與狀態'],
+  kit:['工單號','機種','可做台數','料號','狀態','每台用量','缺件','展開來源']
+ }[document.body.dataset.mode]
+ let columns=r.headers.map((_,i)=>i)
+ if(compact){
+  const summary=compact.map(h=>r.headers.indexOf(h)).filter(i=>i>=0)
+  columns=summary
+  const toggle=btn(bar,'所有欄位',()=>{
+   columns=columns===summary?r.headers.map((_,i)=>i):summary
+   toggle.textContent=columns===summary?'所有欄位':'重點欄位'
+   sort=-1;drawHeader();filter();sc.scrollLeft=0
+  })
+  toggle.id='columns'
+  el('small','搜尋與匯出涵蓋所有欄位。',bar)
+ }
+ const sc=el('div',undefined,root,'scroll'),table=el('table',undefined,sc),row=table.createTHead().insertRow(),body=table.createTBody()
+ const nav=el('div',undefined,root,'actions')
+ const prev=btn(nav,'上一頁',()=>{page--;paint()}),next=btn(nav,'下一頁',()=>{page++;paint()})
+ const cmp=new Intl.Collator('zh-Hant',{numeric:true})
+ function drawHeader(){
+ row.replaceChildren()
+ columns.forEach(j=>btn(el('th',undefined,row),r.headers[j],()=>{
+ asc=sort!==j||!asc;sort=j;filter()
+ }))
+ }
+ drawHeader()
+ function paint(){
+ body.replaceChildren()
+ const start=page*50
+ for(const i of filtered.slice(start,start+50)){
+ const tr=body.insertRow();if(r.flags[i])tr.className='flag'
+ for(const j of columns){
+  const cell=tr.insertCell(),value=r.rows[i][j]??'—'
+  if(drill&&j===(trace?1:0)){
+   const link=btn(cell,value,()=>drill(r.rows[i]),'drill')
+   link.title=trace?'查看此端點的逐步請求':'查看此群組的細分貢獻'
+  }else cell.textContent=value
+ }
+ }
+ count.textContent=filtered.length?(start+1)+'–'+Math.min(start+50,filtered.length)+' / '+filtered.length+' 筆':'沒有符合條件的列'
+ nav.hidden=filtered.length<=50;prev.disabled=!page;next.disabled=start+50>=filtered.length
+ if(save)save.disabled=!filtered.length
+ }
+ function filter(){
+ page=0;const keyword=q.value.trim().toLowerCase()
+ filtered=r.rows.flatMap((row,i)=>{
+  if(scope&&!scope.match(row))return []
+  if(flag.checked&&!r.flags[i])return []
+  return !keyword||row.some(x=>String(x).toLowerCase().includes(keyword))?[i]:[]
+ })
+ if(sort>=0)filtered.sort((i,j)=>{
+ const a=r.rows[i][sort],b=r.rows[j][sort],x=Number(String(a).replace(/[,％%]/g,'')),y=Number(String(b).replace(/[,％%]/g,''))
+ return (asc?1:-1)*(Number.isFinite(x)&&Number.isFinite(y)?x-y:cmp.compare(String(a),String(b)))
+ })
+ Array.from(row.cells).forEach((c,k)=>{const j=columns[k];c.firstChild.textContent=(r.headers[j]==='催交'?'整箱前催交':r.headers[j])+(sort===j?asc?' ↑':' ↓':'');c.setAttribute('aria-sort',sort===j?asc?'ascending':'descending':'none')})
+ paint()
+ }
+ q.oninput=filter;flag.onchange=filter;filter()
+}
+draw()
+})()
+
+</script></body></html>
