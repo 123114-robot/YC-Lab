@@ -24,5 +24,5 @@ for d in [Path('.'),*sorted(Path('.').glob('0*-*'))]:
  with ZipFile(Path('..')/(name+'.zip')) as z:
   for page in d.rglob('index.html'):
    assert z.read(page.as_posix())==page.read_bytes()
-   if page.parent!=Path('.'):assert 'v0.7' in page.read_text(encoding='utf8')
+   if page.parent!=Path('.'):assert 'v0.8' in page.read_text(encoding='utf8')
 print('6 packages verified against tested pages.')

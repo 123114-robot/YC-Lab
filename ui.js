@@ -52,7 +52,12 @@ function draw(){
   clear('');run(true)
  },readOptions)
  if(trace){
-  historyTool=window.traceHistory($('inputs'))
+  historyTool=window.traceHistory($('inputs'),(texts,labels,settings)=>{
+   epoch++;pending.clear()
+   texts.forEach((v,i)=>{inputs[i].value=v;marks[i]='已匯入';$('mark'+i).textContent=labels[i]})
+   Object.entries(settings).forEach(([k,v])=>{if(options[k])options[k].value=v})
+   clear('');run(true)
+  })
   historyTool.kind.onchange=()=>reset(false)
   btn($('controls'),'試看雙端狀態衝突',()=>{
    reset(false);historyTool.kind.value='paired'
@@ -141,6 +146,7 @@ function draw(){
  consent.onchange=()=>{if(!consent.checked)clear()}
  btn($('controls'),scrub?'產生遮罩稿':'執行分析',()=>run(true),'primary').id='run'
  reset(true)
+ window.bindPortable?.({app,mode,inputs,options,marks,pending,jsonMode,lineMode,privateFields,reset,clear,run,download})
 }
 function readOptions(){
  const args=Object.fromEntries(Object.entries(options).map(([k,x])=>[k,x.value]))
@@ -164,7 +170,7 @@ function run(jump=false){
  const structured=scrub&&(jsonMode.checked||lineMode.checked)
  const draft=(text,audit)=>structured?(lineMode.checked?app.jsonLines:app.jsonDraft)(text,texts[1],privateFields.value,audit):app.run([text,texts[1]],audit)
  const r=scrub?draft(texts[0],false):app.run(texts,args)
- if(trace)historyTool.attach(r,args,marks)
+ if(trace)historyTool.attach(r,args,marks,texts)
  const root=$('result'),stats=el('div',undefined,root,'stats')
  for(const [label,value] of r.stats){const item=el('article',undefined,stats);el('small',label,item);el('strong',value,item)}
  if(confirmed)el('p','此結果包含部分範例資料，僅供試算。',root,'audit warn')
@@ -179,7 +185,7 @@ function run(jump=false){
  save.disabled=true;save.id='save'
  const receipt=btn(review,'下載覆核統計',()=>{
   if(!check.checked||check.disabled)return
-  download('review-counts.json',JSON.stringify({version:'0.7',format:lineMode.checked?'jsonl':structured?'json':'text',
+  download('review-counts.json',JSON.stringify({version:'0.8',format:lineMode.checked?'jsonl':structured?'json':'text',
    initialMatches:r.rows.length,finalPlaceholderCount:(txt.value.match(/\[MASK-\d+\]/g)||[]).length,
    reviewerConfirmed:true,scope:'本次人工確認，代號數含原有標記，未保證無漏判'},null,2))
  })

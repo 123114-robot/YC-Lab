@@ -11,17 +11,17 @@ const tools=[
 const head=title=>`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><title>${title}</title><style>${read('style.css')}
 .hero small{color:var(--accent);font-weight:700;letter-spacing:.06em}#result{scroll-margin:18px}footer a{color:var(--accent)}footer{padding-bottom:30px}.actions small{overflow-wrap:anywhere;min-width:0}.home{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px}.home .panel{border-top:4px solid var(--accent);padding:22px}.home a{color:var(--accent);font-weight:bold}.home p{font-size:1rem}.home small{color:var(--accent);font-weight:600}.home h2{font-size:1.35rem}.home a.go{display:block;background:var(--accent);color:white;padding:10px 16px;border-radius:7px;text-decoration:none;width:fit-content}.home .panel:last-child{background:#e3ebf0;border-color:#95aabb}textarea{resize:vertical}#result .scroll th button{white-space:nowrap}
 </style>`
-let home=head('YC Lab · 五個離線工具')+`<body><header><nav><b>YC Lab　/　獨立工具</b><span>LOCAL　·　05</span></nav></header><main><div class="hero"><small>FALL 2026　 /　獨立試作</small><h1>選擇要處理的工作</h1><p>五個工具可分開使用。先試範例，再用自己的檔案。處理留在本機，重新整理會還原範例。</p></div><div class="home">`
+let home=head('YC Lab · 五個離線工具')+`<body><header><nav><b>YC Lab　/　獨立工具</b><span>LOCAL　·　05</span></nav></header><main><div class="hero"><small>v0.8　 /　本機工具箱</small><h1>選擇要處理的工作</h1><p>五個工具可分開使用。先試範例，再用自己的檔案。處理留在本機，重新整理會還原範例。</p></div><div class="home">`
 for(const [dir,brand,label,yc,slug,repo,compare,tip,color] of tools){
  const app=require('./'+dir+'/app.js'),mode=dir.slice(3).toLowerCase(),idx=dir.slice(0,2)
  const links=`<a href="https://github.com/${repo}" target="_blank" rel="noreferrer">${repo}</a>　·　<a href="https://www.ycombinator.com/companies/${slug}" target="_blank" rel="noreferrer">YC / ${yc}</a>`
  home+=`<section class="panel" style="--accent:${color}"><small>${idx}　 /　${brand}</small><h2>${label}</h2><p>${app.subtitle}</p><a class="go" href="${dir}/index.html">開啟工具　→</a></section>`
  const help=mode==='scrub'?'JSON 模式可指定要整欄遮罩的欄位。請先用範例，修改後重新檢查。':('匯入 UTF-8 CSV 或貼上試算表內容，需包含表頭。'+(mode==='trace'?'建議以檔案匯入 HAR 或 OTLP JSON，貼上原文時執行前仍會顯示敏感資訊。':'')+'選填表可留空。置換主表時會清空選填範例。')
  const extras=mode==='metric'?['exceljs.min.js','workbook.js','dashboard.js']:mode==='trace'?['history.js']:[]
- const scripts=(mode==='scrub'?[]:['papaparse.min.js','runtime.js']).concat(dir+'/app.js',extras.map(x=>dir+'/'+x),'ui.js')
- const html=head(brand)+`<body data-mode="${mode}" style="--accent:${color}"><header><nav><b>${brand}</b><span>YC LAB　/　${idx}　 ·　本機處理</span></nav></header><main id="main"><div class="hero"><small>${label}　 /　v0.7</small><h1 id="title"></h1><p id="desc"></p></div><div class="actions"><button id="example">還原範例</button><button id="empty">清空輸入</button><small>${help}　不自動儲存。</small></div><div class="inputs" id="inputs"></div><div class="actions" id="controls"></div><div id="error" role="alert"></div><div id="result" aria-live="polite"></div></main><footer><details><summary>試用方法與適用範圍</summary><p>${tip}</p><p>${compare}</p><p>${mode==='scrub'?'每次修改後請重新檢查。搜尋僅影響首次掃描記錄。':'點表頭排序。搜尋與勾選影響表格匯出範圍，摘要仍顯示全表數據。'}</p><p>${links}</p></details></footer>`+scripts.map(f=>'<script>\n'+read(f).replace(/<\/script/gi,'<\\/script')+'\n</script>').join('')+'</body></html>'
+ const scripts=(mode==='scrub'?[]:['papaparse.min.js','runtime.js']).concat(dir+'/app.js',extras.map(x=>dir+'/'+x),['kit','reorder','scrub'].includes(mode)?['portable.js']:[],'ui.js')
+ const html=head(brand)+`<body data-mode="${mode}" style="--accent:${color}"><header><nav><b>${brand}</b><span>YC LAB　/　${idx}　 ·　本機處理</span></nav></header><main id="main"><div class="hero"><small>${label}　 /　v0.8</small><h1 id="title"></h1><p id="desc"></p></div><div class="actions"><button id="example">還原範例</button><button id="empty">清空輸入</button><small>${help}　不自動儲存。</small></div><div class="inputs" id="inputs"></div><div class="actions" id="controls"></div><div id="error" role="alert"></div><div id="result" aria-live="polite"></div></main><footer><details><summary>試用方法與適用範圍</summary><p>${tip}</p><p>${compare}</p><p>${mode==='scrub'?'每次修改後請重新檢查。搜尋僅影響首次掃描記錄。':'點表頭排序。搜尋與勾選影響表格匯出範圍，摘要仍顯示全表數據。'}</p><p>${links}</p></details></footer>`+scripts.map(f=>'<script>\n'+read(f).replace(/<\/script/gi,'<\\/script')+'\n</script>').join('')+'</body></html>'
  write(dir+'/index.html',html)
- write(dir+'/README.md','# '+brand+' v0.7 ｜ '+label+'\n\n單獨開啟 index.html 即可使用，無需安裝或登入。'+help+'\n\n'+tip+'\n\n'+app.options.map(o=>'參數 '+o.label+'，預設 '+o.value+'。').join('\n')+'\n\n'+app.inputs.map(x=>'## '+x.label+'\n\n'+x.hint+'\n\n```\n'+x.sample+'\n```').join('\n\n')+'\n\n## GitHub 對照\n\n'+compare+' [原專案](https://github.com/'+repo+')。獨立實作，未對接 YC 公司。\n')
+ write(dir+'/README.md','# '+brand+' v0.8 ｜ '+label+'\n\n單獨開啟 index.html 即可使用，無需安裝或登入。'+help+'\n\n'+tip+'\n\n'+app.options.map(o=>'參數 '+o.label+'，預設 '+o.value+'。').join('\n')+'\n\n'+app.inputs.map(x=>'## '+x.label+'\n\n'+x.hint+'\n\n```\n'+x.sample+'\n```').join('\n\n')+'\n\n## GitHub 對照\n\n'+compare+' [原專案](https://github.com/'+repo+')。獨立實作，未對接 YC 公司。\n')
  app.inputs.forEach((x,i)=>write(dir+'/sample-'+(i+1)+(mode==='scrub'?'.txt':'.csv'),'\ufeff'+x.sample))
 }
 write('index.html',home+'<section class="panel"><small>使用前</small><h2>離線操作</h2><p>單獨複製任一工具的 index.html 即可帶走。每頁附範例、匯出功能和適用範圍。請自行保存結果。</p><p>靈感來自 YC 公開資料，未與相關公司合作或串接。</p></section></div></main></body></html>')
@@ -44,7 +44,7 @@ const updates={
  '04-Trace':'先選 OTLP 範圍再匯入。可加入最多十份中間批次，依檔名自然排序。回歸只比較首尾。CLI 使用方式見 CI.md。',
  '05-Kit':'可依倉庫檢視存量。選填 sku,lossbp,price，其中 100 基點為 1%。缺價料件另外列出，請勿把已知成本視為全部採購預算。'
 }
-for(const [folder,note] of Object.entries(updates))fs.appendFileSync(folder+'/README.md','\n## v0.7\n\n'+note+'\n')
+for(const [folder,note] of Object.entries(updates))fs.appendFileSync(folder+'/README.md','\n## v0.8\n\n'+note+'\n')
 const newFeatures={
  '01-Reorder':'在「到貨缺口處置」找 A12。範例換供應商多花 18.80 可消除缺口。每列單獨估算，多筆改單不能重複動用餘額。',
  '02-Metric':'按「查看歷史異常覆核」或切換同名分頁，逐組對照中位數、MAD、參考上下限與查核建議。MAD 為零時僅標示超出歷史範圍的值。歷史異常與兩期變動分開標記，未校正季節性。報告可能含其他群組，對外分享前請覆核。',
@@ -60,4 +60,4 @@ const notes7={
  '04-Trace':'按「試看中途變慢後恢復」。回歸定位將各批與同一基準比較，首尾另行判定。檔名請按時間編號。CLI 和手動 GitHub Actions 範例見 CI.md，未在雲端啟用。',
  '05-Kit':'在「瓶頸合併請購」核對 LED-G 合併 28 件。分配給 WO-601 和 WO-602 各 17、11 件，保留現有鎖料。這一輪只補到下一個瓶頸。'
 }
-for(const [folder,note] of Object.entries(notes7))fs.appendFileSync(folder+'/README.md','\n## v0.7 操作\n\n'+note+'\n')
+for(const [folder,note] of Object.entries(notes7))fs.appendFileSync(folder+'/README.md','\n## v0.8 操作\n\n'+note+'\n')
