@@ -147,6 +147,201 @@
     }
     return '<!doctype html>\n'+doc.documentElement.outerHTML;
   }
+
+  // Each pair is evaluated only on its own shared, observed periods.
+  function correlations(text) {
+    if(text.length>5242880)throw Error('指標表上限 5 MB。');
+    const series=new Map();
+    const rows=csv(text,{metric:['指標','指標名稱'],period:['期間','日期','期別'],value:['數值','金額']});
+    for(const [i,{metric,period,value}] of rows.entries()){
+      if(!metric||!period||metric.length>120||period.length>120)throw Error('第 '+(i+2)+' 列缺少指標或期間，或名稱超過 120 字元。');
+      if(!series.has(metric))series.set(metric,new Map());
+      if(series.size>30)throw Error('最多同時比較 30 個指標。');
+      const s=series.get(metric);
+      if(s.has(period))throw Error('第 '+(i+2)+' 列指標與期間重複，請先彙總。');
+      s.set(period,value===''?null:num(value,'第 '+(i+2)+' 列數值',-1e12,1e12,false));
+    }
+    if(series.size<2)throw Error('至少需要兩個不同指標。');
+    const metrics=[...series],out=[];
+    for(let i=0;i<metrics.length;i++)for(let j=i+1;j<metrics.length;j++){
+      const [a,x]=metrics[i],[b,y]=metrics[j];
+      const keys=new Set([...x.keys(),...y.keys()]);
+      const values=[];
+      for(const k of keys)if(x.get(k)!=null&&y.get(k)!=null)values.push([x.get(k),y.get(k)]);
+      const n=values.length,skipped=keys.size-n;
+      const cautions=[];
+      let coefficient=null;
+      if(n<3)cautions.push('共同期別不足 3 期');
+      else {
+        // Shift by an observed value before averaging, then rescale. Avoid losing
+        // small deviations around a large offset, or tiny squared variances.
+        const center=col=>{
+          const d=values.map(v=>v[col]-values[0][col]);
+          const m=Math.max(...d.map(Math.abs));
+          if(!m)return null;
+          const avg=d.reduce((s,v)=>s+v/m,0)/n;
+          return d.map(v=>v/m-avg);
+        };
+        const u=center(0),v=center(1);
+        if(!u||!v)cautions.push('共同期別中有常數序列');
+        else {
+          const dot=(a,b)=>a.reduce((s,x,k)=>s+x*b[k],0);
+          const raw=dot(u,v)/Math.sqrt(dot(u,u)*dot(v,v));
+          coefficient=Number(Math.max(-1,Math.min(1,raw)).toFixed(6));
+        }
+        if(n<10)cautions.push('小樣本');
+      }
+      if(skipped)cautions.push('有缺值或期別不一致');
+      out.push([a,b,coefficient??'—',n,skipped,cautions.join('、')||'完整']);
+    }
+    const strength=x=>typeof x[2]==='number'?Math.abs(x[2]):-1;
+    out.sort((a,b)=>strength(b)-strength(a)||b[3]-a[3]);
+    return {headers:['指標 A','指標 B','Pearson r','共同期數','排除期數','提醒'],rows:out};
+  }
+  const states=['待覆核','調查中','已確認','已排除'];
+  function cases(r){
+    const seasonal=r.views.find(v=>v.title==='同月比較');
+    const seasonalNames=new Map(seasonal?.rows.map(row=>[row[0],row.slice(1,8)]));
+    const history=r.views.find(v=>v.title==='歷史異常覆核');
+    const histNames=new Map(history?.rows.map(row=>[row[0],row[1]]));
+    return r.rows.flatMap((row,i)=>{
+      if(!r.flags[i])return [];
+      const name=row[0],season=seasonalNames.get(name);
+      const reason=[row[1],histNames.get(name),season?.[0],r.trends.groups[i].offset?'組內抵消':''].filter(Boolean).join(' · ');
+      return [{name,reason,delta:row[4],basis:[row,season??null,r.trends.groups[i].offset],status:states[0],note:''}];
+    });
+  }
+  function saveCases(items){
+    return JSON.stringify({type:'metric-review-1',items:items.map(({name,basis,status,note})=>({name,basis,status,note}))});
+  }
+  function restoreCases(items,text){
+    let data;
+    try{data=JSON.parse(text);}catch{throw Error('無法解析覆核 JSON。');}
+    if(data?.type!=='metric-review-1'||!Array.isArray(data.items)||data.items.length>40000)throw Error('請選擇此工具匯出的覆核 JSON。');
+    const index=new Map();
+    for(const v of data.items){
+      if(!v||typeof v.name!=='string'||!Array.isArray(v.basis)||index.has(v.name)||!states.includes(v.status)||
+        typeof v.note!=='string'||v.note.length>300)throw Error('覆核清單有重複、無效欄位或過長備註。');
+      index.set(v.name,v);
+    }
+    let matched=0;
+    const next=items.map(x=>{
+      const v=index.get(x.name);
+      if(!v||JSON.stringify(v.basis)!==JSON.stringify(x.basis))return x;
+      matched++;
+      return {...x,status:v.status,note:v.note};
+    });
+    return {next,matched,ignored:index.size-matched};
+  }
+  function weekly(r,items,stamp,comparison){
+    const open=items.filter(x=>x.status===states[0]||x.status===states[1]);
+    const lines=['指標週報 · 產生日期 '+stamp,
+      '以下比較依匯入的前期與本期資料，請確認兩份報表均涵蓋完整可比的一週。',
+      ...(r.confirmed?['含部分範例資料，僅供試算。']:[]),r.summary,'',
+      '覆核追蹤 · '+states.map(s=>s+' '+items.filter(x=>x.status===s).length).join(' / ')];
+    open.slice(0,10).forEach(x=>lines.push('• '+x.name.replace(/[\r\n]/g,' ')+' · '+x.reason+' · 差額 '+signed(x.delta)+' · '+x.status));
+    if(open.length>10)lines.push('另有 '+(open.length-10)+' 組尚待處理。');
+    lines.push('此週報不包含人工備註。');
+    if(comparison){
+      const good=comparison.rows.filter(x=>typeof x[2]==='number');
+      lines.push('','另附指標表 · '+good.length+' / '+comparison.rows.length+' 組可計算相關，按絕對值列出前 3 組。');
+      for(const [a,b,r,n,,warn] of good.slice(0,3))lines.push([a,b].map(x=>x.replace(/[\r\n]/g,' ')).join(' × ')+' · r='+r+' · '+n+' 期 · '+warn);
+      lines.push('期別按文字完全相符配對。相關性不能推斷因果。');
+    }
+    return lines.join('\n');
+  }
+  function tools(root,r) {
+    const button=(node,id,label,click)=>{
+      const b=add(node,'button',label);b.id=id;b.type='button';b.onclick=click;return b;
+    };
+    const dl=(name,text,type)=>{
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));
+      link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+    };
+    const bar=add(root,'div');bar.className='actions';
+    let tracker=cases(r),comparison=null,example=false,page=0;
+    const count=add(bar,'b');
+    button(bar,'metricWeekly','下載本次週報',()=>dl('metrics-weekly.txt',weekly(r,tracker,new Date().toISOString().slice(0,10),example?null:comparison),'text/plain'));
+    add(root,'small','週報按兩期資料自動整理，請先確認期間。重算或離開前請匯出覆核狀態。');
+    const audit=add(root,'details');audit.id='metricAudit';
+    add(audit,'summary','追蹤標記群組 · 覆核與備註');
+    add(audit,'p','狀態 JSON 含群組、當期數值與備註，請妥善保存。匯入僅覆蓋同名且比較數據相符的項目，請核對期別。');
+    const controls=add(audit,'div');controls.className='actions';
+    button(controls,'auditSave','匯出狀態 JSON',()=>dl('review-status.json',saveCases(tracker),'application/json'));
+    const loader=add(add(controls,'label','匯入狀態'),'input');loader.type='file';loader.accept='.json';loader.id='auditLoad';
+    const message=add(audit,'p');message.setAttribute('role','status');
+    const list=add(audit,'div');list.className='scroll';list.id='auditList';
+    const nav=add(audit,'div');nav.className='actions';
+    const prev=button(nav,'auditPrev','上一頁',()=>{page--;paint();});
+    const next=button(nav,'auditNext','下一頁',()=>{page++;paint();});
+    const pageLabel=add(nav,'small');
+    function counts(){
+      const remain=tracker.filter(x=>states.indexOf(x.status)<2).length;
+      count.textContent='待處理 '+remain+' / '+tracker.length+' 組';
+    }
+    function paint(){
+      counts();list.replaceChildren();nav.hidden=tracker.length<=30;
+      prev.disabled=!page;next.disabled=(page+1)*30>=tracker.length;
+      pageLabel.textContent='第 '+(page+1)+' 頁，共 '+Math.ceil(tracker.length/30)+' 頁';
+      if(!tracker.length){add(list,'p','此批資料沒有標記群組。');return;}
+      const table=add(list,'table'),head=add(add(table,'thead'),'tr');
+      for(const label of ['群組','判定','差額','狀態','備註'])add(head,'th',label).scope='col';
+      const body=add(table,'tbody');
+      for(const x of tracker.slice(page*30,(page+1)*30)){
+        const row=add(body,'tr');
+        for(const v of [x.name,x.reason,x.delta])add(row,'td',v);
+        const select=add(add(row,'td'),'select');
+        select.setAttribute('aria-label',x.name+' 狀態');select.style.minWidth='110px';
+        for(const state of states)add(select,'option',state);
+        select.value=x.status;select.onchange=()=>{x.status=select.value;counts()};
+        const note=add(add(row,'td'),'input');note.value=x.note;note.maxLength=300;note.style.minWidth='180px';
+        note.setAttribute('aria-label',x.name+' 備註');note.oninput=()=>x.note=note.value;
+      }
+    }
+    paint();
+    loader.onchange=async()=>{
+      const f=loader.files[0];if(!f)return;loader.value='';
+      try{
+        if(f.size>64*1024*1024)throw Error('檔案超過 64 MB。');
+        const {next,matched,ignored}=restoreCases(tracker,new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
+        tracker=next;page=0;paint();message.textContent='套用 '+matched+' 組，略過 '+ignored+' 組。';
+      }catch(e){message.textContent='未變更狀態。'+e.message;}
+    };
+    const panel=add(root,'details');panel.id='metricCorr';add(panel,'summary','選填 · 多指標同期相關');
+    add(panel,'p','貼入獨立表 metric,period,value 或 指標,期間,數值。每指標每期一筆，空值略過，最多 30 個指標。不套用上方群組篩選。');
+    const text=add(panel,'textarea');text.id='corrText';text.setAttribute('aria-label','多指標資料');text.spellcheck=false;
+    const actions=add(panel,'div');actions.className='actions';
+    const file=add(actions,'input');file.type='file';file.accept='.csv,.tsv,.txt';file.id='corrFile';file.setAttribute('aria-label','匯入多指標 CSV');
+    const hint=add(panel,'p');hint.setAttribute('role','status');hint.id='corrStatus';
+    const result=add(panel,'div');result.id='corrTable';result.className='scroll';
+    function reset(){comparison=null;example=false;hint.textContent='';result.replaceChildren();save.disabled=true;}
+    function run(){
+      comparison=null;result.replaceChildren();save.disabled=true;
+      try{
+        comparison=correlations(text.value);tabulate(result,comparison);save.disabled=false;
+        hint.textContent=(example?'範例資料，不加入週報。':'此比較將加入週報。')+'依期別完全相符配對，少於三期或常數列不計算。Pearson r 不代表因果。';
+      }catch(e){hint.textContent=e.message;}
+    }
+    button(actions,'corrDemo','載入相關範例',()=>{
+      text.value='metric,period,value\n'+['訪客','訂單','退貨','固定費'].flatMap((x,j)=>[1,2,3,4,5].map(i=>[x,'W'+i,[100*i,4*i,i===4?'':10-i,300][j]].join(','))).join('\n');
+      example=true;run();
+    });
+    button(actions,'corrRun','計算相關',run);
+    const save=button(actions,'corrSave','匯出相關 CSV',()=>{
+      if(!comparison)return;
+      const rows=comparison.rows.map(row=>row.map(x=>typeof x==='string'&&/^[\s\uFEFF]*[=+@\-＝＋＠－]/u.test(x)?"'"+x:x));
+      dl('correlations.csv','\ufeff'+Papa.unparse([comparison.headers,...rows]),'text/csv');
+    });save.disabled=true;
+    text.oninput=reset;
+    file.onchange=async()=>{
+      const f=file.files[0];if(!f)return;file.value='';reset();
+      try{
+        if(f.size>5242880)throw Error('上限 5 MB');
+        text.value=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());run();
+      }catch(e){hint.textContent='未匯入。'+e.message;}
+    };
+  }
   function render(container,r,onGroup){
     const groups=r.trends.groups;
     const root=add(container,'section');
@@ -176,7 +371,7 @@
         details.ontoggle=()=>{if(details.open&&!sc.hasChildNodes())tabulate(sc,chosen.tables[0]);};
       }
     }
-    select.onchange=draw;draw();
+    select.onchange=draw;draw();tools(root,r);
     add(root,'small','報告含全案摘要及所選群組走勢，未套用搜尋。每表最多 1,000 列。下載後可用瀏覽器列印或另存 PDF。');
     save.onclick=()=>{
       const link=document.createElement('a');
@@ -185,5 +380,5 @@
     };
   }
   if(typeof window!=='undefined')window.metricDashboard=render;
-  if(typeof module!=='undefined')module.exports={model};
+  if(typeof module!=='undefined')module.exports={model,correlations,cases,saveCases,restoreCases,weekly};
 })();
