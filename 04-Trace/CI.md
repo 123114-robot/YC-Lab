@@ -1,4 +1,4 @@
-# API 流程比對 v0.7 ｜ CI 與 OTLP 操作
+# API 流程比對 v0.8 ｜ CI 與 OTLP 操作
 
 在本資料夾使用 Node.js 24 執行，不需要 npm 安裝、連接追蹤伺服器或啟動網頁。保留 app.js、cli.cjs、runtime.js 和 papaparse.min.js，後兩者亦可位於上一層 YC-Lab 根目錄。
 

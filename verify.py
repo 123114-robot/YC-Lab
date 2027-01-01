@@ -12,6 +12,8 @@ commands.append([sys.executable,'-X','utf8','smoke5.py'])
 commands.append([sys.executable,'-X','utf8','smoke6.py'])
 commands.append([sys.executable,'-X','utf8','smoke7.py'])
 commands.append([sys.executable,'-X','utf8','smoke8.py'])
+if '--chrome' in sys.argv:
+ commands.append([sys.executable,'-X','utf8','smoke8.py','chrome'])
 with open('checks.txt','w',encoding='utf8') as f:
  for command in commands:
   print(' '.join([Path(command[0]).name]+command[1:]),file=f)

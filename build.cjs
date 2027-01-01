@@ -61,3 +61,11 @@ const notes7={
  '05-Kit':'在「瓶頸合併請購」核對 LED-G 合併 28 件。分配給 WO-601 和 WO-602 各 17、11 件，保留現有鎖料。這一輪只補到下一個瓶頸。'
 }
 for(const [folder,note] of Object.entries(notes7))fs.appendFileSync(folder+'/README.md','\n## v0.8 操作\n\n'+note+'\n')
+const notes8={
+ '01-Reorder':'儲存專案會包含輸入與參數。可只存參數，或批次分析最多 20 份同工具專案，合計 30 MB。報告包含檔名。',
+ '02-Metric':'展開多指標同期相關，貼入 metric,period,value。Pearson 依共同期別計算，至少三期且兩列皆有變化。追蹤標記群組時可選狀態、填備註，重算前請匯出。狀態 JSON 含群組、細分、歷史觀測與備註。週報依兩期資料按需產生，排除人工備註，不自動寄送。',
+ '03-Scrub':'格式設定只保存文字、JSON 或 JSONL 選擇。選取最多 20 份檔案做批次掃描，佇列只顯示編號和掃描結果。逐一開啟覆核後才能下載，請在離開前清空原稿和佇列。',
+ '04-Trace':'試看中途變慢後恢復，下載歷史檔後再匯入，將對照版本選 v03。歷史檔可保存 2 至 12 版，路徑以檔案內的代號取代。標籤請勿填個資，切換後可查看共同端點達標比例。',
+ '05-Kit':'完整專案含五份輸入。可另存替代與成本規則，套用後請核對工單與庫存。批次接受最多 20 份同工具專案，檔名會出現在批次報告。'
+}
+for(const [folder,note] of Object.entries(notes8))fs.appendFileSync(folder+'/README.md','\n## v0.8 使用方式\n\n'+note+'\n')
