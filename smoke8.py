@@ -2,7 +2,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 import json,sys
 with sync_playwright() as p:
- channel=sys.argv[1] if len(sys.argv)>1 else 'msedge'
+ channel=sys.argv[1] if len(sys.argv)>1 else __import__('os').environ.get('YC_BROWSER','msedge')
  b=p.chromium.launch(channel=channel,headless=True)
  t=b.new_page(offline=True,viewport={'width':390,'height':820})
  t.set_default_timeout(4500)

@@ -89,7 +89,7 @@ def make(formula=False,hidden=False):
  b=BytesIO();w.save(b)
  return b.getvalue()
 with sync_playwright() as p:
- b=p.chromium.launch(channel='msedge',headless=True)
+ b=p.chromium.launch(channel=__import__('os').environ.get('YC_BROWSER','msedge'),headless=True)
  t=b.new_page(offline=True)
  t.set_default_timeout(4000)
  errors=[]

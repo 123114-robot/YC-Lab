@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright,expect
 from openpyxl import Workbook
 from io import BytesIO
 with sync_playwright() as p:
- b=p.chromium.launch(channel='msedge',headless=True)
+ b=p.chromium.launch(channel=__import__('os').environ.get('YC_BROWSER','msedge'),headless=True)
  t=b.new_page(offline=True)
  t.set_default_timeout(12000)
  errors=[]

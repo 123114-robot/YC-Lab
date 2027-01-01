@@ -1,0 +1,38 @@
+name: Offline tools CI
+on:
+  push:
+    branches: [main, 'stage/**', 'release/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      YC_BROWSER: chrome
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+      - name: Prepare test environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/yc-env"
+          "$RUNNER_TEMP/yc-env/bin/pip" install playwright==1.55.0 openpyxl==3.1.5
+          echo "$RUNNER_TEMP/yc-env/bin" >> "$GITHUB_PATH"
+          google-chrome --version
+      - name: Run engine, browser, import and packaging checks
+        run: python verify.py
+      - name: Confirm CLI detects a seeded regression
+        working-directory: 04-Trace
+        run: |
+          node cli.cjs otlp-before.json otlp-before.json --kind client
+          result=0
+          node cli.cjs otlp-before.json otlp-after.json --kind client --fail-on gates || result=$?
+          test "$result" -eq 1

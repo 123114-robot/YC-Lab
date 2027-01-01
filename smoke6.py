@@ -1,7 +1,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sys
-channel=sys.argv[1] if len(sys.argv)>1 else 'msedge'
+channel=sys.argv[1] if len(sys.argv)>1 else __import__('os').environ.get('YC_BROWSER','msedge')
 print('Offline browser',channel)
 with sync_playwright() as p:
  b=p.chromium.launch(channel=channel,headless=True)
