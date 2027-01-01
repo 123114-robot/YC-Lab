@@ -50,6 +50,10 @@ with sync_playwright() as p:
  expect(t.locator('#trendOverview .trendRow')).to_have_count(2)
  assert '250' in grab('summary') or '1 / 1' in t.inner_text('#trendOverview')
  width()
+ t.set_input_files('#runs',data('extra.csv','method,path,status,time\nGET,/other,200,1'))
+ expect(t.locator('#archiveStatus')).to_contain_text('清空')
+ click('clearRuns')
+ assert not any(t.locator('#inputs textarea').evaluate_all('els=>els.map(e=>e.value)'))
  print('Trace sanitized archive restored, versions 1-3, regression visible',flush=True)
  for directory in ['01-Reorder','05-Kit','03-Scrub']:
   load(directory)

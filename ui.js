@@ -57,7 +57,7 @@ function draw(){
    texts.forEach((v,i)=>{inputs[i].value=v;marks[i]='已匯入';$('mark'+i).textContent=labels[i]})
    Object.entries(settings).forEach(([k,v])=>{if(options[k])options[k].value=v})
    clear('');run(true)
-  })
+  },()=>reset(false))
   historyTool.kind.onchange=()=>reset(false)
   btn($('controls'),'試看雙端狀態衝突',()=>{
    reset(false);historyTool.kind.value='paired'

@@ -92,16 +92,19 @@ function historyArchive(engine,parser){
    validate(parser.parse(text,{delimiter:','}).data.slice(1).every(row=>/^\/endpoint-E[1-9]\d{0,4}$/.test(row[1])),'只接受已代號化的端點。')
    return {name,text}
   })
-  return {runs,options:settings(doc.options||{})}
+  const opts=doc.options
+  validate(opts&&typeof opts==='object'&&!Array.isArray(opts)&&Object.keys(opts).length===engine.options.length&&
+    engine.options.every(o=>Number.isSafeInteger(opts[o.key])),'歷史檔門檻缺漏或格式錯誤。')
+  return {runs,options:settings(opts)}
  }
  return {write,read}
 }
 if(typeof module!=='undefined')module.exports={localizeTraceHistory,historyDemo,historyArchive}
-if(typeof window!=='undefined')window.traceHistory=function(host,applyVersions){
+if(typeof window!=='undefined')window.traceHistory=function(host,applyVersions,clearInputs){
  const box=document.createElement('details')
  box.open=true;box.className='importer'
  box.innerHTML='<summary>OpenTelemetry 與歷次執行比較</summary><div class="actions"><label>OTLP 範圍 <select id="kind"><option value="both">兩端全計</option><option value="paired">配對去重（保留 Client）</option><option value="client">只看 Client</option><option value="server">只看 Server</option></select></label><label>中間批次（選填）<input type="file" multiple id="runs" accept=".json,.csv,.har"></label><button id="clearRuns">移除中間批次</button></div><p>請先選範圍再匯入，切換會清除已轉換的輸入。同時包含 Client 與 Server 可能重複計數。最多 10 個中間檔，依檔名自然排序，置於預期與實際之間；不改變兩端回歸判定。</p><p id="runStatus" role="status"></p>'
- box.insertAdjacentHTML('beforeend','<div class="actions"><label>匯入本機歷史檔 <input id="archiveFile" type="file" accept=".json"></label><label>基準版本 <select id="fromVersion"></select></label><label>對照版本 <select id="toVersion"></select></label><button id="compareVersions" disabled>比較所選版本</button></div><small>選定首尾會包含中間版本，並取代目前的流程。端點代號僅適用於同一份歷史檔。請勿與其他資料混用。</small><p id="archiveStatus" role="status"></p>')
+ box.insertAdjacentHTML('beforeend','<div class="actions"><label>匯入本機歷史檔 <input id="archiveFile" type="file" accept=".json"></label><label>基準版本 <select id="fromVersion"></select></label><label>對照版本 <select id="toVersion"></select></label><button id="compareVersions" disabled>比較所選版本</button></div><small>選定首尾會包含中間版本，並取代目前的流程。端點代號僅適用於同一份歷史檔。請勿與其他資料混用。移除歷史比較會清空兩端流程。</small><p id="archiveStatus" role="status"></p>')
  host.before(box)
  const archive=historyArchive(app,Papa)
  const file=box.querySelector('#archiveFile'),from=box.querySelector('#fromVersion'),to=box.querySelector('#toVersion'),compare=box.querySelector('#compareVersions'),report=box.querySelector('#archiveStatus')
@@ -153,8 +156,11 @@ if(typeof window!=='undefined')window.traceHistory=function(host,applyVersions){
   status.textContent='模擬批次 · '+batch.map(x=>x.name).join(' → ')
   return data.texts
  }
- box.querySelector('#clearRuns').onclick=()=>{reset();host.dispatchEvent(new Event('historychange'))}
+ box.querySelector('#clearRuns').onclick=()=>{
+  if(active){clearInputs();return}
+  reset();host.dispatchEvent(new Event('historychange'))}
  picker.onchange=async()=>{
+  if(active){picker.value='';report.textContent='請先清空歷史比較，再匯入新的中間批次。';return}
   const files=[...picker.files].sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}))
   if(!files.length)return
   reset();const id=ticket

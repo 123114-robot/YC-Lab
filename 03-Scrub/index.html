@@ -418,7 +418,7 @@ app.maskSelected=function(text,word){
   strictKeys(values,app.options.map(o=>o.key))
   return Object.fromEntries(app.options.map(o=>{
    const v=values[o.key]
-   check(['number','string'].includes(typeof v)&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=o.min&&Number(v)<=o.max,o.label+' 超出範圍')
+   check(['number','string'].includes(typeof v)&&/^-?(?:\d+\.?\d*|\.\d+)$/.test(String(v))&&Number.isFinite(Number(v))&&Number(v)>=o.min&&Number(v)<=o.max,o.label+' 超出範圍')
    if(['extraDays','windowDays'].includes(o.key))check(Number.isInteger(Number(v)),o.label+' 需填整數')
    if(['budget','orderFee'].includes(o.key))check((o.key==='budget'&&String(v)==='-1')||/^\d+(\.\d{1,2})?$/.test(String(v)),o.label+' 最多兩位小數')
    return [o.key,Number(v)]
@@ -435,14 +435,14 @@ app.maskSelected=function(text,word){
    strictKeys(obj,[...base,'inputs','settings','example'])
    check(typeof obj.example==='boolean')
    strings(obj.inputs,app.inputs.length)
-   settings(app,obj.settings)
+   obj={...obj,settings:settings(app,obj.settings)}
    app.run(obj.inputs,obj.settings)
   }else if(mode==='kit'){
    strictKeys(obj,[...base,'rules'])
    strings(obj.rules,2)
   }else{
    strictKeys(obj,[...base,'settings'])
-   settings(app,obj.settings)
+   obj={...obj,settings:settings(app,obj.settings)}
   }
   return obj
  }
@@ -549,7 +549,11 @@ app.maskSelected=function(text,word){
    }else if(kit){
     const next=values().slice(0,3).concat(obj.rules)
     app.run(next)
-    obj.rules.forEach((s,i)=>assign(i+3,s))
+    obj.rules.forEach((s,i)=>{
+     if(marks.slice(0,3).includes('範例')&&s&&s!==app.inputs[i+3].sample){
+      inputs[i+3].value=s;marks[i+3]='編輯中';$('mark'+(i+3)).textContent='自訂規則'
+     }else assign(i+3,s,marks.slice(0,3).includes('範例'))
+    })
     clear('規則已套用，請核對並重新執行。')
    }else{
     for(const [k,v] of Object.entries(obj.settings))options[k].value=v
@@ -680,7 +684,7 @@ function draw(){
    texts.forEach((v,i)=>{inputs[i].value=v;marks[i]='已匯入';$('mark'+i).textContent=labels[i]})
    Object.entries(settings).forEach(([k,v])=>{if(options[k])options[k].value=v})
    clear('');run(true)
-  })
+  },()=>reset(false))
   historyTool.kind.onchange=()=>reset(false)
   btn($('controls'),'試看雙端狀態衝突',()=>{
    reset(false);historyTool.kind.value='paired'

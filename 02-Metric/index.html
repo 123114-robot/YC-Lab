@@ -878,6 +878,11 @@ window.bindWorkbook=function(host,apply,options=()=>({})){
   }
   const states=['待覆核','調查中','已確認','已排除'];
   function cases(r){
+    const segments=new Map();
+    for(const [name,part,,before,after] of r.views.find(v=>v.title==='細分貢獻')?.rows??[]){
+      if(!segments.has(name))segments.set(name,[]);
+      segments.get(name).push([part,before,after]);
+    }
     const seasonal=r.views.find(v=>v.title==='同月比較');
     const seasonalNames=new Map(seasonal?.rows.map(row=>[row[0],row.slice(1,8)]));
     const history=r.views.find(v=>v.title==='歷史異常覆核');
@@ -886,7 +891,7 @@ window.bindWorkbook=function(host,apply,options=()=>({})){
       if(!r.flags[i])return [];
       const name=row[0],season=seasonalNames.get(name);
       const reason=[row[1],histNames.get(name),season?.[0],r.trends.groups[i].offset?'組內抵消':''].filter(Boolean).join(' · ');
-      return [{name,reason,delta:row[4],basis:[row,season??null,r.trends.groups[i].offset],status:states[0],note:''}];
+      return [{name,reason,delta:row[4],basis:[row,season??null,r.trends.groups[i].offset,r.trends.thresholds,r.trends.groups[i].obs,segments.get(name)??[]],status:states[0],note:''}];
     });
   }
   function saveCases(items){
@@ -944,7 +949,7 @@ window.bindWorkbook=function(host,apply,options=()=>({})){
     add(root,'small','週報按兩期資料自動整理，請先確認期間。重算或離開前請匯出覆核狀態。');
     const audit=add(root,'details');audit.id='metricAudit';
     add(audit,'summary','追蹤標記群組 · 覆核與備註');
-    add(audit,'p','狀態 JSON 含群組、當期數值與備註，請妥善保存。匯入僅覆蓋同名且比較數據相符的項目，請核對期別。');
+    add(audit,'p','狀態 JSON 含群組、當期數值與備註，含細分值、歷史觀測和門檻，請妥善保存。匯入僅覆蓋同名且比較數據相符的項目，請核對期別。');
     const controls=add(audit,'div');controls.className='actions';
     button(controls,'auditSave','匯出狀態 JSON',()=>dl('review-status.json',saveCases(tracker),'application/json'));
     const loader=add(add(controls,'label','匯入狀態'),'input');loader.type='file';loader.accept='.json';loader.id='auditLoad';
@@ -978,13 +983,17 @@ window.bindWorkbook=function(host,apply,options=()=>({})){
       }
     }
     paint();
+    let auditRequest=0;
+    list.addEventListener('input',()=>auditRequest++);
     loader.onchange=async()=>{
-      const f=loader.files[0];if(!f)return;loader.value='';
+      const f=loader.files[0];if(!f)return;loader.value='';const stamp=++auditRequest;
       try{
         if(f.size>64*1024*1024)throw Error('檔案超過 64 MB。');
-        const {next,matched,ignored}=restoreCases(tracker,new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
+        const raw=await f.arrayBuffer();
+        if(stamp!==auditRequest)return;
+        const {next,matched,ignored}=restoreCases(tracker,new TextDecoder('utf-8',{fatal:true}).decode(raw));
         tracker=next;page=0;paint();message.textContent='套用 '+matched+' 組，略過 '+ignored+' 組。';
-      }catch(e){message.textContent='未變更狀態。'+e.message;}
+      }catch(e){if(stamp!==auditRequest)return;message.textContent='未變更狀態。'+e.message;}
     };
     const panel=add(root,'details');panel.id='metricCorr';add(panel,'summary','選填 · 多指標同期相關');
     add(panel,'p','貼入獨立表 metric,period,value 或 指標,期間,數值。每指標每期一筆，空值略過，最多 30 個指標。不套用上方群組篩選。');
@@ -993,9 +1002,10 @@ window.bindWorkbook=function(host,apply,options=()=>({})){
     const file=add(actions,'input');file.type='file';file.accept='.csv,.tsv,.txt';file.id='corrFile';file.setAttribute('aria-label','匯入多指標 CSV');
     const hint=add(panel,'p');hint.setAttribute('role','status');hint.id='corrStatus';
     const result=add(panel,'div');result.id='corrTable';result.className='scroll';
-    function reset(){comparison=null;example=false;hint.textContent='';result.replaceChildren();save.disabled=true;}
+    let corrRequest=0;
+    function reset(){corrRequest++;comparison=null;example=false;hint.textContent='';result.replaceChildren();save.disabled=true;}
     function run(){
-      comparison=null;result.replaceChildren();save.disabled=true;
+      corrRequest++;comparison=null;result.replaceChildren();save.disabled=true;
       try{
         comparison=correlations(text.value);tabulate(result,comparison);save.disabled=false;
         hint.textContent=(example?'範例資料，不加入週報。':'此比較將加入週報。')+'依期別完全相符配對，少於三期或常數列不計算。Pearson r 不代表因果。';
@@ -1013,11 +1023,13 @@ window.bindWorkbook=function(host,apply,options=()=>({})){
     });save.disabled=true;
     text.oninput=reset;
     file.onchange=async()=>{
-      const f=file.files[0];if(!f)return;file.value='';reset();
+      const f=file.files[0];if(!f)return;file.value='';reset();const stamp=corrRequest;
       try{
         if(f.size>5242880)throw Error('上限 5 MB');
-        text.value=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());run();
-      }catch(e){hint.textContent='未匯入。'+e.message;}
+        const raw=await f.arrayBuffer();
+        if(stamp!==corrRequest)return;
+        text.value=new TextDecoder('utf-8',{fatal:true}).decode(raw);run();
+      }catch(e){if(stamp!==corrRequest)return;hint.textContent='未匯入。'+e.message;}
     };
   }
   function render(container,r,onGroup){
@@ -1121,7 +1133,7 @@ function draw(){
    texts.forEach((v,i)=>{inputs[i].value=v;marks[i]='已匯入';$('mark'+i).textContent=labels[i]})
    Object.entries(settings).forEach(([k,v])=>{if(options[k])options[k].value=v})
    clear('');run(true)
-  })
+  },()=>reset(false))
   historyTool.kind.onchange=()=>reset(false)
   btn($('controls'),'試看雙端狀態衝突',()=>{
    reset(false);historyTool.kind.value='paired'
