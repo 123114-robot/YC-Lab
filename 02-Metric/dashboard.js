@@ -149,7 +149,79 @@
   }
 
   // Each pair is evaluated only on its own shared, observed periods.
-  function correlations(text) {
+  function pearson(values){
+    // Shift and rescale before computing moments to preserve small deviations.
+    const center=col=>{
+      const d=values.map(v=>v[col]-values[0][col]);
+      const m=Math.max(...d.map(Math.abs));
+      if(!m)return null;
+      const avg=d.reduce((s,v)=>s+v/m,0)/d.length;
+      return d.map(v=>v/m-avg);
+    };
+    const u=center(0),v=center(1);
+    if(!u||!v)return null;
+    const dot=(a,b)=>a.reduce((s,x,k)=>s+x*b[k],0);
+    const raw=dot(u,v)/Math.sqrt(dot(u,u)*dot(v,v));
+    return Number(Math.max(-1,Math.min(1,raw)).toFixed(6));
+  }
+  function shiftSeries(series){
+    const labels=new Map();
+    let format;
+    const metrics=Array.from(series,([name,values])=>{
+      const aligned=new Map();
+      for(const [period,value] of values){
+        let unit,index;
+        if(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(period)){
+          unit='月';index=12*Number(period.slice(0,4))+Number(period.slice(5))-1;
+        }else if(/^[1-9]\d{3}-\d{2}-\d{2}$/.test(period)){
+          unit='日';const time=Date.parse(period+'T00:00:00Z');
+          if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==period)throw Error('請檢查實際日期。');
+          index=time/86400000;
+        }else if(/^[WP]?\d{1,9}$/.test(period)){
+          unit=period.match(/^[WP]/)?.[0]||'序號';index=Number(period.replace(/^[WP]/,''));
+        }else throw Error('位移比較需要 YYYY-MM、YYYY-MM-DD、W1、P1 或整數期號。');
+        if(format&&unit!==format)throw Error('位移比較只能使用一種期別格式。');
+        format=unit;
+        if(labels.has(index)&&labels.get(index)!==period)throw Error('同一期號有不同寫法，請統一前置零。');
+        labels.set(index,period);
+        aligned.set(index,value);
+      }
+      return [name,aligned];
+    });
+    return {metrics,format};
+  }
+  function lagged(series,lag){
+    const {metrics,format}=shiftSeries(series),out=[];
+    for(let i=0;i<metrics.length;i++)for(let j=i+1;j<metrics.length;j++){
+      const [a,x]=metrics[i],[b,y]=metrics[j];
+      const index=[...x.keys(),...y.keys()];
+      const possible=Math.max(0,Math.max(...index)-Math.min(...index)+1-Math.abs(lag));
+      const shared=[],shifted=[];
+      // Both r values use the same A dates and require B(t) and B(t+k).
+      for(const [t,v] of x){
+        if(v==null||y.get(t)==null||y.get(t+lag)==null)continue;
+        shared.push([v,y.get(t)]);shifted.push([v,y.get(t+lag)]);
+      }
+      const n=shared.length,coverage=possible?n/possible:0;
+      let current=null,delayed=null;
+      const issues=[];
+      if(n<3)issues.push('共同期別不足 3 期');
+      if(coverage<0.7)issues.push('覆蓋率不足 70%');
+      if(!issues.length){
+        current=pearson(shared);delayed=pearson(shifted);
+        if(current===null||delayed===null)issues.push('有常數序列，部分無法計算');
+        if(n<10)issues.push('小樣本');
+      }
+      if(n<possible)issues.push('有缺值或缺期');
+      const change=current===null||delayed===null?'—':Number((Math.abs(delayed)-Math.abs(current)).toFixed(6));
+      out.push([a,b,delayed??'—',n,possible-n,issues.join('、')||'完整',lag,current??'—',change,
+        Number((100*coverage).toFixed(2)),format]);
+    }
+    const strength=x=>typeof x[2]==='number'?Math.abs(x[2]):-1;
+    out.sort((a,b)=>strength(b)-strength(a)||b[3]-a[3]);
+    return {lag,headers:['指標 A','指標 B','位移 r','共同期數','排除期數','提醒','B 位移期數','同期 r','絕對相關增減','覆蓋率 %','期別格式'],rows:out};
+  }
+  function correlations(text,selectedLag=0) {
     if(text.length>5242880)throw Error('指標表上限 5 MB。');
     const series=new Map();
     const rows=csv(text,{metric:['指標','指標名稱'],period:['期間','日期','期別'],value:['數值','金額']});
@@ -162,6 +234,8 @@
       s.set(period,value===''?null:num(value,'第 '+(i+2)+' 列數值',-1e12,1e12,false));
     }
     if(series.size<2)throw Error('至少需要兩個不同指標。');
+    const lag=num(selectedLag,'B 位移期數',-24,24);
+    if(lag!==0)return lagged(series,lag);
     const metrics=[...series],out=[];
     for(let i=0;i<metrics.length;i++)for(let j=i+1;j<metrics.length;j++){
       const [a,x]=metrics[i],[b,y]=metrics[j];
@@ -173,22 +247,8 @@
       let coefficient=null;
       if(n<3)cautions.push('共同期別不足 3 期');
       else {
-        // Shift by an observed value before averaging, then rescale. Avoid losing
-        // small deviations around a large offset, or tiny squared variances.
-        const center=col=>{
-          const d=values.map(v=>v[col]-values[0][col]);
-          const m=Math.max(...d.map(Math.abs));
-          if(!m)return null;
-          const avg=d.reduce((s,v)=>s+v/m,0)/n;
-          return d.map(v=>v/m-avg);
-        };
-        const u=center(0),v=center(1);
-        if(!u||!v)cautions.push('共同期別中有常數序列');
-        else {
-          const dot=(a,b)=>a.reduce((s,x,k)=>s+x*b[k],0);
-          const raw=dot(u,v)/Math.sqrt(dot(u,u)*dot(v,v));
-          coefficient=Number(Math.max(-1,Math.min(1,raw)).toFixed(6));
-        }
+        coefficient=pearson(values);
+        if(coefficient===null)cautions.push('共同期別中有常數序列');
         if(n<10)cautions.push('小樣本');
       }
       if(skipped)cautions.push('有缺值或期別不一致');
@@ -251,7 +311,7 @@
       const good=comparison.rows.filter(x=>typeof x[2]==='number');
       lines.push('','另附指標表 · '+good.length+' / '+comparison.rows.length+' 組可計算相關，按絕對值列出前 3 組。');
       for(const [a,b,r,n,,warn] of good.slice(0,3))lines.push([a,b].map(x=>x.replace(/[\r\n]/g,' ')).join(' × ')+' · r='+r+' · '+n+' 期 · '+warn);
-      lines.push('期別按文字完全相符配對。相關性不能推斷因果。');
+      lines.push(comparison.lag?'比較 A(t) 與 B(t'+(comparison.lag>0?'+':'')+comparison.lag+')，共同期數至少 3、覆蓋率至少 70%。同期對照與完整數字見相關 CSV。相關性不能推斷因果。':'期別按文字完全相符配對。相關性不能推斷因果。');
     }
     return lines.join('\n');
   }
@@ -317,10 +377,13 @@
         tracker=next;page=0;paint();message.textContent='套用 '+matched+' 組，略過 '+ignored+' 組。';
       }catch(e){if(stamp!==auditRequest)return;message.textContent='未變更狀態。'+e.message;}
     };
-    const panel=add(root,'details');panel.id='metricCorr';add(panel,'summary','選填 · 多指標同期相關');
+    const panel=add(root,'details');panel.id='metricCorr';add(panel,'summary','選填 · 多指標同期與位移相關');
     add(panel,'p','貼入獨立表 metric,period,value 或 指標,期間,數值。每指標每期一筆，空值略過，最多 30 個指標。不套用上方群組篩選。');
     const text=add(panel,'textarea');text.id='corrText';text.setAttribute('aria-label','多指標資料');text.spellcheck=false;
     const actions=add(panel,'div');actions.className='actions';
+    const lag=add(add(actions,'label','B 位移期數'),'input');
+    lag.type='number';lag.min=-24;lag.max=24;lag.step=1;lag.value=0;lag.id='corrLag';
+    add(panel,'small','0 為同期。按檔案中首次出現順序分 A、B。正 1 比較 A 本期與 B 下一期，負 1 比較 A 本期與 B 上一期。依 YYYY-MM、YYYY-MM-DD、W1、P1 或整數期號計算，請統一格式。');
     const file=add(actions,'input');file.type='file';file.accept='.csv,.tsv,.txt';file.id='corrFile';file.setAttribute('aria-label','匯入多指標 CSV');
     const hint=add(panel,'p');hint.setAttribute('role','status');hint.id='corrStatus';
     const result=add(panel,'div');result.id='corrTable';result.className='scroll';
@@ -329,11 +392,19 @@
     function run(){
       corrRequest++;comparison=null;result.replaceChildren();save.disabled=true;
       try{
-        comparison=correlations(text.value);tabulate(result,comparison);save.disabled=false;
-        hint.textContent=(example?'範例資料，不加入週報。':'此比較將加入週報。')+'依期別完全相符配對，少於三期或常數列不計算。Pearson r 不代表因果。';
+        comparison=correlations(text.value,lag.value);tabulate(result,comparison);save.disabled=false;
+        hint.textContent=(example?'範例資料，不加入週報。':'此比較將加入週報。')+(comparison.lag?
+          '位移 '+comparison.lag+' 期。兩個 r 共用同一批 A 日期，須同時有 B 同期和位移值。覆蓋率以兩指標首末期跨度扣除位移長度計算。至少三期且覆蓋率達 70% 才計算，缺期不壓縮。':
+          '依期別完全相符配對，少於三期或常數列不計算。')+'Pearson r 不代表因果。';
       }catch(e){hint.textContent=e.message;}
     }
+    button(actions,'corrLagDemo','載入位移範例',()=>{
+      const visits=[12,32,19,25,47,20,18,36,21,35,51,28];
+      text.value='metric,period,value\n'+visits.flatMap((v,i)=>['訪客,W'+(i+1)+','+v,'訂單,W'+(i+1)+','+(i?visits[i-1]*2:20)]).join('\n');
+      lag.value=1;example=true;run();
+    });
     button(actions,'corrDemo','載入相關範例',()=>{
+      lag.value=0;
       text.value='metric,period,value\n'+['訪客','訂單','退貨','固定費'].flatMap((x,j)=>[1,2,3,4,5].map(i=>[x,'W'+i,[100*i,4*i,i===4?'':10-i,300][j]].join(','))).join('\n');
       example=true;run();
     });
@@ -344,6 +415,7 @@
       dl('correlations.csv','\ufeff'+Papa.unparse([comparison.headers,...rows]),'text/csv');
     });save.disabled=true;
     text.oninput=reset;
+    lag.oninput=()=>{const demo=example;reset();example=demo;};
     file.onchange=async()=>{
       const f=file.files[0];if(!f)return;file.value='';reset();const stamp=corrRequest;
       try{

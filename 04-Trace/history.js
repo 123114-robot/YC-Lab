@@ -47,6 +47,54 @@ function localizeTraceHistory(keys,runs,args={}){
   note:'每批均與預期基準相比。P95 增加至少 '+latency+' 毫秒或錯誤率上升至少 '+errorLimit+' 個百分點即達門檻。同分列最早批次，差值為負代表改善。無請求或無計時不補零，仍會檢查可比較的錯誤率。標記曾達門檻或缺整批請求或計時的列。檔名順序不代表實際發生時間。'}
  return {view,summary}
 }
+function tracePersistence(keys,runs,args={}){
+ const threshold=Number(args.p95Ms??200),points=Number(args.errorPoints??5)
+ const counts={endpoints:keys.length,persistent:0,latest:0,single:0,transient:0,recovered:0,unknown:0,steady:0,missingTimings:0}
+ const rows=[],flags=[]
+ for(const key of keys){
+  const base=runs[0].data.get(key),b=runs[0].col
+  let p=0,e=0,maxP=0,maxE=0,last=-1,first=-1,restored=-1,quality=false,untimed=false
+  let currentKnown=false
+  for(let i=1;i<runs.length;i++){
+   const {data,col:c}=runs[i],x=data.get(key)
+   const present=!!(base?.[3+b]&&x?.[3+c])
+   const timed=!!(present&&base[10+b]&&x[10+c])
+   if(present&&!timed)untimed=true
+   if(present&&(base[10+b]<20||x[10+c]<20||base[10+b]<base[3+b]||x[10+c]<x[3+c]))quality=true
+   const high=timed&&Math.round((x[14+c]-base[14+b])*1e6)>=threshold*1e6
+   const errors=present&&100*(x[5+c]*base[3+b]-base[5+b]*x[3+c])>=points*x[3+c]*base[3+b]
+   p=high?p+1:0;e=errors?e+1:0
+   maxP=Math.max(maxP,p);maxE=Math.max(maxE,e)
+   currentKnown=timed
+   if(high||errors){
+    if(first<0)first=i
+    last=i;restored=-1
+   }else if(last>=0&&timed&&restored<0)restored=i
+  }
+  if(untimed)counts.missingTimings++
+  const active=Math.max(p,e),longest=Math.max(maxP,maxE)
+  let state,action
+  if(active){
+   counts.latest++
+   if(active>=2){counts.persistent++;state='持續回歸';action='先核對變更與重試，暫緩放行'}
+   else{counts.single++;state='末批單次';action='以相同負載重測，確認是否持續'}
+  }else if(!currentKnown){
+   counts.unknown++;state='資料不足';action='補齊基準與末批請求和耗時'
+  }else if(last>=0){
+   if(longest>=2){counts.recovered++;state='持續後恢復'}
+   else{counts.transient++;state='短暫後恢復'}
+   action='留存恢復版本，再確認下一批'
+  }else{counts.steady++;state='未觀察到回歸';action='追蹤下一批'}
+  const name=i=>i<0?'—':runs[i].name
+  rows.push([key,state,p,e,maxP,maxE,name(first),name(last),name(currentKnown?restored:-1),
+    quality?'小樣本或計時不全':'—',action])
+  flags.push(active>0||!currentKnown)
+ }
+ const summary='持續與恢復｜末批達門檻 '+counts.latest+' 個端點，其中持續 '+counts.persistent+' 個。短暫後恢復 '+counts.transient+' 個，持續後恢復 '+counts.recovered+' 個，資料不足 '+counts.unknown+' 個。'
+ return {counts,summary,view:{title:'持續與恢復',
+  headers:['端點','狀態','目前 P95 連續批數','目前錯誤率連續批數','最長 P95 連續批數','最長錯誤率連續批數','首次達門檻','最近達門檻','最近異常後首個恢復批次','資料提醒','建議處置'],
+  rows,flags,note:'每批與首批對照。同一指標連續兩批達門檻才算持續。缺值中斷該指標的連續計數，無計時仍檢查錯誤率。恢復須有計時且兩指標都未達門檻。標記末批仍異常或無法確認者。樣本量小時請另行重測。'}}
+}
 function historyDemo(){
  function sample(extra,errors){
   return ['method,path,status,elapsedMs',...Array.from({length:100},(_,i)=>'GET,/catalog,'+(i<errors?503:200)+','+(i+1+extra))].join('\n')
@@ -99,7 +147,7 @@ function historyArchive(engine,parser){
  }
  return {write,read}
 }
-if(typeof module!=='undefined')module.exports={localizeTraceHistory,historyDemo,historyArchive}
+if(typeof module!=='undefined')module.exports={localizeTraceHistory,historyDemo,historyArchive,tracePersistence}
 if(typeof window!=='undefined')window.traceHistory=function(host,applyVersions,clearInputs){
  const box=document.createElement('details')
  box.open=true;box.className='importer'
@@ -205,6 +253,9 @@ if(typeof window!=='undefined')window.traceHistory=function(host,applyVersions,c
    const report=localizeTraceHistory(keys,runs,args)
    r.views.push(report.view)
    r.summary+='\n'+report.summary
+   const persistence=tracePersistence(keys,runs,args)
+   r.views.push(persistence.view)
+   r.summary+='\n'+persistence.summary
   }
   r.history={keys,runs,rows,historyIndex,args,texts:[texts[0],...batch.map(x=>x.text),texts[1]],archived:!!active}
  }
@@ -259,6 +310,9 @@ if(typeof window!=='undefined')window.traceHistory=function(host,applyVersions,c
    const locate=document.createElement('button')
    locate.id='showBreaches';locate.textContent='查看回歸定位';locate.onclick=()=>open(historyIndex+1)
    show.after(locate)
+   const trends=document.createElement('button')
+   trends.id='showPersistence';trends.textContent='查看持續與恢復';trends.onclick=()=>open(historyIndex+2)
+   locate.after(trends)
   }
   select.onchange=paint;paint()
  }

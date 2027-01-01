@@ -181,11 +181,11 @@ function run(jump=false){
  const audit=el('p',undefined,root,'audit');audit.setAttribute('role','status')
  const review=el('div',undefined,root,'actions'),label=el('label','我已逐行覆核遮罩稿',review),check=el('input')
  check.type='checkbox';label.prepend(check)
- const save=btn(review,'下載遮罩稿',()=>download(lineMode.checked?'reviewed.jsonl':structured?'reviewed.json':'reviewed.txt',txt.value),'primary')
+ const save=btn(review,'下載遮罩稿',()=>{download(lineMode.checked?'reviewed.jsonl':structured?'reviewed.json':'reviewed.txt',txt.value);window.portableReviewed?.()},'primary')
  save.disabled=true;save.id='save'
  const receipt=btn(review,'下載覆核統計',()=>{
   if(!check.checked||check.disabled)return
-  download('review-counts.json',JSON.stringify({version:'0.8',format:lineMode.checked?'jsonl':structured?'json':'text',
+  download('review-counts.json',JSON.stringify({version:'0.9',format:lineMode.checked?'jsonl':structured?'json':'text',
    initialMatches:r.rows.length,finalPlaceholderCount:(txt.value.match(/\[MASK-\d+\]/g)||[]).length,
    reviewerConfirmed:true,scope:'本次人工確認，代號數含原有標記，未保證無漏判'},null,2))
  })

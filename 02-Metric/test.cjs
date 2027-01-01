@@ -204,3 +204,41 @@ assert.match(summaryText,/已確認 1/);
 assert.match(summaryText,/r=-1/);
 assert.doesNotMatch(summaryText,/not-for-weekly/);
 console.log('Metric v0.8: pair alignment, constant and sparse series, negative correlation, weekly report and status reconciliation passed.');
+const lagTable=(series,labels,reverse=false)=>{
+ const lines=series.flatMap((xs,i)=>Array.from(xs,(v,j)=>[i?'B':'A',labels[j],v??''].join(',')));
+ return 'metric,period,value\n'+(reverse?lines.reverse():lines).join('\n')
+};
+const visits=[12,32,19,25,47,20,18,36,21,35,51,28],orders=[20,...visits.slice(0,-1).map(v=>2*v)];
+const shiftedText=lagTable([visits,orders],visits.map((_,i)=>'W'+(i+1)));
+const lagReport=correlations(shiftedText,1);
+const lagRow=lagReport.rows[0];
+assert.equal(lagReport.headers.length,lagRow.length);
+assert.equal(lagRow[2],1);
+assert.equal(lagRow[3],11);
+assert.equal(lagRow[6],1);
+assert.ok(Math.abs(lagRow[7])<0.7);
+assert.equal(lagRow[9],100);
+assert.equal(correlations(lagTable([orders,visits],visits.map((_,i)=>'W'+(i+1))),-1).rows[0][2],1);
+assert.match(weekly(sample,tracker,'2026-12-31',lagReport),/B\(t\+1\)/);
+const four=[[1,5,4,2],[0,2,10,8]];
+for(const labels of [['2024-11','2024-12','2025-01','2025-02'],['2024-02-28','2024-02-29','2024-03-01','2024-03-02'],['P8','P9','P10','P11'],['0','1','2','3']]){
+ assert.equal(correlations(lagTable(four,labels),1).rows[0][2],1);
+}
+assert.throws(()=>correlations(lagTable(four,['2023-02-28','2023-02-29','2023-03-01','2023-03-02']),1));
+assert.throws(()=>correlations(lagTable(four,['W01','W1','W2','W3']),1));
+assert.throws(()=>correlations(lagTable(four,['W1','P2','W3','W4']),1));
+assert.throws(()=>correlations(shiftedText,1.5));
+assert.throws(()=>correlations(shiftedText,-25));
+const skipped=correlations(lagTable(four,['W1','W2','W9','W10']),1).rows[0];
+assert.equal(skipped[3],2);
+assert.equal(skipped[2],'—');
+assert.match(skipped[5],/70%/);
+const series=visits.slice(0,11);
+const seventy=series.map((x,i)=>[1,4,7].includes(i)?null:x);
+const asWeeks=xs=>correlations(lagTable([xs,orders.slice(0,11)],series.map((_,i)=>'W'+i)),1).rows[0];
+assert.equal(asWeeks(seventy)[9],70);
+assert.equal(asWeeks(seventy)[2],1);
+seventy[2]=null;
+assert.equal(asWeeks(seventy)[2],'—');
+assert.equal(asWeeks(series.map(()=>0))[2],'—');
+console.log('Metric v0.9: same-anchor lagged correlation, signed direction, calendar gaps, 70% coverage guard, invalid periods and weekly summary passed.');
