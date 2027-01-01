@@ -19,6 +19,7 @@ Metric v0.5: sparse historical data, true zero vs absent, group evidence, segmen
 Metric v0.6: historical review evidence, separate triggers, sparse/zero handling and print coverage passed.
 Metric v0.7: same-month comparisons, sparse and zero baselines, rollover, segment driver attribution, invalid inputs and print coverage passed.
 All seven target month headers matched explicit July over inferred February
+Metric v0.8: pair alignment, constant and sparse series, negative correlation, weekly report and status reconciliation passed.
 
 node 03-Scrub\test.cjs
 Scrub: 25 masking fixtures, line ranges, overlap, safe text, sample and input limits passed.
@@ -48,8 +49,21 @@ node review-inputs.cjs --browser
 Independent checks passed: 300 metric history scenarios, aliases, malformed rows, changes and scrub draft rechecks.
 Offline Edge: draft invalidation, audit, re-mask, confirmation, actual download bytes, and raw-input reset passed.
 
+node review-archive8.cjs
+Trace archive review: 300 version comparisons, HAR minimization, 15 malformed and oversized input checks passed.
+Five invalid settings objects rejected
+
 node review-audit6.cjs
 Pairing: 81 status combinations and 5 ambiguous/unlinked conditions passed. JSONL: privacy, duplicate keys, malformed records, re-scan, blanks and exact integer preservation passed.
+
+node review-batch8.cjs
+Portable projects and settings round-trip, invalid formats, profile minimization and JSONL custom batch rules passed.
+Invalid hexadecimal profile blocked
+Batch UI mock: hidden filenames/content, manual review required, no automatic download, invalid files isolated and clear passed.
+
+node review-corr8.cjs
+Metric v0.8 review: 900 independently computed sparse pairs, extreme offset, constant and missing values, review roundtrip and weekly report checks passed.
+Status rejected for equal totals and changed segment identity
 
 node review-endpoint.cjs
 Trace endpoint independent review: 120 seeded CSV/HAR case pairs, missing durations, status 0/1xx–5xx, quantiles, thresholds and path-free summaries passed.
@@ -72,12 +86,19 @@ OTLP 1200 reverse-order spans -> 600 clients, 1201 rejected
 node review-planning5.cjs
 Independent planning checks: fee fallbacks, budget cents, reserved stock, 99.99% loss, unpriced inventory, 300 randomized warehouse and loss ledgers passed.
 
+node review-portable8.cjs --browser
+Portable data checks: project round trip, profiles, malformed projects, mode isolation, Scrub no-content profiles/counts passed.
+Offline Edge: three tools, valid/invalid batch files, restored settings, Scrub anonymous queue and manual review gate passed.
+
 node review-privacy-kit.cjs
 Scrub review: nested redaction, explicit keys, custom rules, precision, duplicate rejection and validation passed.
 Kit review: 500 seeded multi-level, shared-inventory and alternate ledgers, invalid mappings and overflow rejection passed.
 
 node review-purchase7.cjs
 Independent v0.7: 5 shared-budget boundaries, 200 independent combined offer ledgers and 200 co-bottleneck merged request checks passed.
+
+node review-report7.cjs
+Two synthetic management reports: all 4 repeated labels removed, unique mask IDs
 
 node review-season7.cjs
 Metric v0.7 review: 300 independent same-month median/threshold checks, repeated periods, segment drivers, missing groups, zero, invalid periods passed.
@@ -97,6 +118,7 @@ All 5 offline pages: sample file imports, invalid inputs, sorting, filtering or 
 
 node 04-Trace/test-history.cjs
 Trace history v0.7: intermediate regression with recovery, inclusive gates, missing baseline and timings, first ties, separate worst deltas, and report privacy passed.
+Trace v0.8: archive settings, no URL or filename, version comparison, normalization, paired audit and malformed archives passed.
 
 python.exe -X utf8 smoke5.py
 已載入 前期 / 本期。 ['20000', '40000', '20000', '20000']
@@ -119,10 +141,17 @@ msedge 瓶頸合併請購 LED-G,1,2,28,0.06,1.68,32,4,0,WO-601 × 17、WO-602 ×
 msedge 回歸定位 GET /catalog,末批未達門檻,02-regression.csv,P95、錯誤率,1,02-regression.csv,250,02-regression.csv,8,完整
 msedge 同月比較 網購,同月偏高,2026-07,145,3,100,45,45%,「平台」 +80（94.12%）,核對細分明細及歷年同月口徑,2023、2024、2025,是
 
-Two synthetic management reports: all 4 repeated labels removed, unique mask IDs
-chrome 共用餘額改單 1,A12,4,2,改用改善報價,南廠,東廠,3,30,18.8,0,不限
-chrome 瓶頸合併請購 LED-G,1,2,28,0.06,1.68,32,4,0,WO-601 × 17、WO-602 × 11
-chrome 回歸定位 GET /catalog,末批未達門檻,02-regression.csv,P95、錯誤率,1,02-regression.csv,250,02-regression.csv,8,完整
-chrome 同月比較 網購,同月偏高,2026-07,145,3,100,45,45%,「平台」 +80（94.12%）,核對細分明細及歷年同月口徑,2023、2024、2025,是
-75 loopback HTTP calls with injected delay and 503 responses: GET /probe,末批未達門檻,slow.csv,P95、錯誤率,1,slow.csv,239.583,slow.csv,8,完整
-Trace history v0.7: intermediate regression with recovery, inclusive gates, missing baseline and timings, first ties, separate worst deltas, and report privacy passed.
+python.exe -X utf8 smoke8.py
+Metric status roundtrip, private notes, weekly and correlation OK
+Trace sanitized archive restored, versions 1-3, regression visible
+01-Reorder profile and batch OK
+05-Kit profile and batch OK
+03-Scrub profile and batch OK
+
+python.exe -X utf8 smoke8.py chrome
+Metric status roundtrip, private notes, weekly and correlation OK
+Trace sanitized archive restored, versions 1-3, regression visible
+01-Reorder profile and batch OK
+05-Kit profile and batch OK
+03-Scrub profile and batch OK
+

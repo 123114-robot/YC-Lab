@@ -173,3 +173,34 @@ for(const key of ['date','日期','month','月份','期間','期別','period']){
  assert.equal(r.views.at(-1).rows[0][2],'2026-07')
 }
 console.log('All seven target month headers matched explicit July over inferred February')
+const {correlations,cases,saveCases,restoreCases,weekly}=require('./dashboard');
+const corrText='metric,period,value\nA,2,2\nB,1,-1\nB,3,-3\nA,1,1\nA,3,3\nB,2,-2\nA,4,999\nB,4,';
+const corr=correlations(corrText);
+assert.deepEqual(corr.rows[0].slice(0,5),['A','B',-1,3,1]);
+assert.match(corr.rows[0][5],/小樣本.*缺值/);
+assert.equal(correlations(corrText.replace('-3','-1').replace('-2','-1')).rows[0][2],'—');
+assert.equal(correlations(corrText.replace('A,2,2','A,2,')).rows[0][2],'—');
+assert.equal(correlations(corrText.replace('metric,period,value','指標,期間,數值')).rows[0][2],-1);
+assert.throws(()=>correlations(corrText+'\nA,2,1'),/重複/);
+assert.throws(()=>correlations(corrText.replace('A,2,2','A,2,x')),/數值/);
+assert.throws(()=>correlations('metric,period,value\nA,x,1'),/兩個/);
+assert.equal(correlations('metric,period,value\nA,1,0\nA,2,1\nA,3,2\nB,1,0\nB,2,0\nB,3,2').rows[0][2],0.866025);
+const tracker=cases(sample);
+assert.equal(tracker.length,sample.flags.filter(Boolean).length);
+tracker[0].status='已確認';tracker[0].note='not-for-weekly';
+const archive=saveCases(tracker);
+const restored=restoreCases(cases(sample),archive);
+assert.deepEqual(restored.next,tracker);
+assert.equal(restored.ignored,0);
+const modified=cases(sample);
+modified[0].basis=[null];
+assert.equal(restoreCases(modified,archive).ignored,1);
+assert.equal(restoreCases(modified,archive).next[0].status,'待覆核');
+assert.throws(()=>restoreCases(tracker,archive.replace('已確認','unknown')),/無效/);
+assert.throws(()=>restoreCases(tracker,'{'),/解析/);
+assert.throws(()=>restoreCases(tracker,saveCases([tracker[0],tracker[0]])),/重複/);
+const summaryText=weekly(sample,tracker,'2026-07-01',corr);
+assert.match(summaryText,/已確認 1/);
+assert.match(summaryText,/r=-1/);
+assert.doesNotMatch(summaryText,/not-for-weekly/);
+console.log('Metric v0.8: pair alignment, constant and sparse series, negative correlation, weekly report and status reconciliation passed.');

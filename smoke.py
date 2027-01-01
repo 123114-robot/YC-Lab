@@ -34,7 +34,7 @@ with sync_playwright() as p:
   for w in [390,1366]:
    t.set_viewport_size(dict(width=w,height=850))
    assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),mode
-  t.locator('th button').first.click()
+  t.locator('.dataPane th button').first.click()
   if mode=='scrub':
    assert t.is_disabled('#save')
    t.locator('#result input[type=checkbox]').first.check()
@@ -49,7 +49,7 @@ with sync_playwright() as p:
    assert t.is_disabled('#save')
    t.locator('input[type=search]').fill('')
    t.locator('#result input[type=checkbox]').check()
-   assert t.locator('tbody tr:not(.flag)').count()==0
+   assert t.locator('.dataPane tbody tr:not(.flag)').count()==0
    if mode=='metric':
     t.locator('.inputs textarea').first.fill('group\tsegment\tvalue\n=demo\ttest\t100\nX\ttest\t20')
     t.click('#run')
@@ -66,7 +66,7 @@ with sync_playwright() as p:
   assert t.inner_text('#result')==before
   if mode!='scrub':
    t.click('#columns')
-   assert t.locator('th').count()==len(report[0])
+   assert t.locator('.dataPane th').count()==len(report[0])
    t.click('#columns')
   if mode in ('reorder','metric'):
    t.get_by_role('button',name='略過選填').first.click()
@@ -138,7 +138,7 @@ with sync_playwright() as p:
     if mode=='metric':t.click('#view0')
     t.locator('.drill').last.click()
     assert t.is_visible('#resetScope')
-    assert t.locator('tbody tr').count()>=1
+    assert t.locator('.dataPane tbody tr').count()>=1
     t.click('#view1')
    if mode=='kit':
     assert any(r[8]=='MCU-01B' and r[10]=='5' for r in extended[1:])

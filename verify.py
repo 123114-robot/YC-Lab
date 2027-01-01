@@ -7,10 +7,13 @@ commands=[['node','build.cjs'],['node','qa.cjs'],*[[ 'node',str(f)] for f in sor
 commands.append(['node','04-Trace/test-history.cjs'])
 commands.insert(1,[sys.executable,'example.py'])
 for command in commands:
- if command[1]=='review-metric5.cjs':command.append('--browser')
+ if command[1] in ('review-metric5.cjs','review-portable8.cjs'):command.append('--browser')
 commands.append([sys.executable,'-X','utf8','smoke5.py'])
 commands.append([sys.executable,'-X','utf8','smoke6.py'])
 commands.append([sys.executable,'-X','utf8','smoke7.py'])
+commands.append([sys.executable,'-X','utf8','smoke8.py'])
+if '--chrome' in sys.argv:
+ commands.append([sys.executable,'-X','utf8','smoke8.py','chrome'])
 with open('checks.txt','w',encoding='utf8') as f:
  for command in commands:
   print(' '.join([Path(command[0]).name]+command[1:]),file=f)
@@ -24,5 +27,5 @@ for d in [Path('.'),*sorted(Path('.').glob('0*-*'))]:
  with ZipFile(Path('..')/(name+'.zip')) as z:
   for page in d.rglob('index.html'):
    assert z.read(page.as_posix())==page.read_bytes()
-   if page.parent!=Path('.'):assert 'v0.7' in page.read_text(encoding='utf8')
+   if page.parent!=Path('.'):assert 'v0.8' in page.read_text(encoding='utf8')
 print('6 packages verified against tested pages.')
