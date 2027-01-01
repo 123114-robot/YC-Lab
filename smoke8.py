@@ -36,10 +36,17 @@ with sync_playwright() as p:
  click('corrRun')
  weekly=grab('metricWeekly')
  assert 'private-note' not in weekly and 'r=-1' in weekly and '調查中 1' in weekly
+ click('corrLagDemo')
+ assert t.input_value('#corrLag')=='1'
+ shifted=grab('corrSave')
+ print(shifted.splitlines()[:2])
+ assert '訪客' in shifted and '訂單' in shifted and '11' in shifted
  width()
  print('Metric status roundtrip, private notes, weekly and correlation OK',flush=True)
  load('04-Trace')
  click('trendExample')
+ click('showPersistence')
+ assert '短暫後恢復' in grab('save')
  archive=grab('archiveSave')
  assert 'catalog' not in archive and 'regression.csv' not in archive
  click('empty')
@@ -66,6 +73,11 @@ with sync_playwright() as p:
    assert 'secret.txt' not in t.inner_text('#batchRows') and not t.locator('#batchReport').count()
    click('batchOpen0')
    assert t.is_disabled('#save')
+   t.locator('#result input[type=checkbox]').first.check()
+   assert 'qa@example.org' not in grab('save')
+   expect(t.locator('#batchProgress')).to_contain_text('1 / 2')
+   grab('save')
+   expect(t.locator('#batchProgress')).to_contain_text('1 / 2')
   else:
    project=grab('saveProject')
    click('empty')
@@ -74,6 +86,8 @@ with sync_playwright() as p:
    t.set_input_files('#batchFiles',[data('one.json',project),data('two.json',project)])
    expect(t.locator('#batchReport')).to_be_visible()
    assert len(json.loads(grab('batchReport')))==2
+   t.select_option('#batchBaseline','1')
+   assert all(x['baseline']==2 for x in json.loads(grab('batchReport')))
   width()
   print(directory,'profile and batch OK',flush=True)
  assert not errors,errors

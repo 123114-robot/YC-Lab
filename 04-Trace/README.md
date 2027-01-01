@@ -1,4 +1,4 @@
-# Trace Inspector v0.8 ｜ API 流程比對
+# Trace Inspector v0.9 ｜ API 流程比對
 
 單獨開啟 index.html 即可使用，無需安裝或登入。匯入 UTF-8 CSV 或貼上試算表內容，需包含表頭。建議以檔案匯入 HAR 或 OTLP JSON，貼上原文時執行前仍會顯示敏感資訊。選填表可留空。置換主表時會清空選填範例。
 

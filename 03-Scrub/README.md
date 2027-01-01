@@ -1,4 +1,4 @@
-# Privacy Guard v0.8 ｜ 交接記錄遮罩
+# Privacy Guard v0.9 ｜ 交接記錄遮罩
 
 單獨開啟 index.html 即可使用，無需安裝或登入。JSON 模式可指定要整欄遮罩的欄位。請先用範例，修改後重新檢查。
 
