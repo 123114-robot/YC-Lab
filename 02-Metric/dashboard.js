@@ -215,7 +215,7 @@
       if(n<possible)issues.push('有缺值或缺期');
       const change=current===null||delayed===null?'—':Number((Math.abs(delayed)-Math.abs(current)).toFixed(6));
       out.push([a,b,delayed??'—',n,possible-n,issues.join('、')||'完整',lag,current??'—',change,
-        Number((100*coverage).toFixed(2)),format]);
+        Number((100*coverage).toFixed(coverage<0.7 && coverage>=0.69995 ? 8 : 2)),format]);
     }
     const strength=x=>typeof x[2]==='number'?Math.abs(x[2]):-1;
     out.sort((a,b)=>strength(b)-strength(a)||b[3]-a[3]);
